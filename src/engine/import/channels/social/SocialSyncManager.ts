@@ -1,6 +1,5 @@
 // SocialSyncManager.ts — manages sync state and pagination for social accounts
 
-import { invoke } from '@tauri-apps/api/core';
 import { settingsRepository } from '../../../../repositories';
 
 export type SyncStatus = 'idle' | 'syncing' | 'paused' | 'error';

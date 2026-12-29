@@ -17,10 +17,13 @@ export const VALID_CLOUD_TYPES: readonly CloudType[] = [
   'reflection',
 ] as const;
 
+export type ProfileKind = 'human' | 'ai';
+
 export interface Person {
   id: number;
   uuid: string;
   name: string;
+  profile_kind: ProfileKind;
   created_at: string;
   updated_at: string;
   deleted_at: string | null;

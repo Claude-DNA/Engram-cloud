@@ -90,20 +90,6 @@ fn unlock_database_biometric(
     Ok(json!({ "ok": true, "data": null, "error": null }))
 }
 
-/// Called after passphrase reset via recovery key. Deletes the old (now
-/// unreadable) encrypted DB and creates a fresh one with the new passphrase.
-#[tauri::command]
-fn reset_and_unlock_database(
-    state: tauri::State<'_, DbState>,
-    app: tauri::AppHandle,
-    passphrase: String,
-) -> Result<Value, String> {
-    let db_path = get_db_path(&app)?;
-    let mut db = state.0.lock().map_err(|e| e.to_string())?;
-    db.reset_and_open(&db_path, &passphrase)?;
-    Ok(json!({ "ok": true, "data": null, "error": null }))
-}
-
 // ── App entry point ───────────────────────────────────────────────────────────
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -134,36 +120,20 @@ pub fn run() {
             db_get_path,
             unlock_database,
             lock_database,
-            unlock_database_biometric,
-            reset_and_unlock_database,
             auth::create_passphrase,
             auth::verify_passphrase,
             auth::has_passphrase,
             auth::get_cooldown_remaining,
-            auth::generate_recovery_key,
-            auth::verify_recovery_key,
-            auth::reset_passphrase_with_recovery,
             auth::check_biometric_availability,
             auth::biometric_authenticate,
             keychain::store_api_key,
             keychain::get_api_key,
             keychain::delete_api_key,
             keychain::has_api_key,
-            ai::test_api_key,
-            ai::ai_send_prompt,
             deeplink::handle_deeplink_url,
-            spotlight::spotlight_index,
             spotlight::spotlight_remove,
-            spotlight::spotlight_reindex_all,
             spotlight::spotlight_get_indexed_ids,
-            spotlight::spotlight_search,
-            oauth::oauth_native_auth,
-            oauth::oauth_refresh_token,
-            oauth::oauth_get_tokens,
             oauth::oauth_revoke,
-            oauth::oauth_api_request,
-            url_fetch::url_fetch,
-            folder_scan::folder_scan,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

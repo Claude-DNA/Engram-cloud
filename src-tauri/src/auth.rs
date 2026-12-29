@@ -53,6 +53,11 @@ pub async fn create_passphrase(app: tauri::AppHandle, passphrase: String) -> Res
     }
 
     let path = get_auth_path(&app)?;
+    // Never overwrite existing credentials or an archive with an unverified new key.
+    if path.exists() || path.with_file_name("engram.db").exists() {
+        return Err("Existing archive detected; passphrase rotation/recovery is not available in this preview.".to_string());
+    }
+
     if let Some(parent) = path.parent() {
         std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
     }

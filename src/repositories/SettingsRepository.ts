@@ -1,4 +1,4 @@
-import type { DbClient, Row } from '../lib/db';
+import type { DbClient } from '../lib/db';
 import { db as defaultDb } from '../lib/db';
 
 export class SettingsRepository {

@@ -1,4 +1,4 @@
-import { personRepository, engramItemRepository, lifePhaseRepository, transformationRepository } from '../repositories';
+import { personRepository, engramItemRepository, lifePhaseRepository } from '../repositories';
 import { getTransformations } from './transformationService';
 import type { Person, EngramItem, LifePhase, Transformation } from '../types/engram';
 

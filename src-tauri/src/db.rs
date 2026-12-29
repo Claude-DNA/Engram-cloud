@@ -183,7 +183,7 @@ impl EncryptedDb {
         conn.execute_batch(&format!("PRAGMA key = \"x'{key_hex}'\";"))
             .map_err(|e| format!("Failed to set database key: {e}"))?;
 
-        conn.execute_batch("PRAGMA journal_mode=WAL;")
+        conn.execute_batch("PRAGMA foreign_keys=ON; PRAGMA journal_mode=WAL;")
             .map_err(|e| format!("Failed to set journal mode: {e}"))?;
 
         // Verify the key is correct — wrong key causes garbled reads, not an error
@@ -201,13 +201,11 @@ impl EncryptedDb {
         let key = Self::derive_key(passphrase, &salt)?;
 
         if db_path.exists() && Self::is_unencrypted(db_path) {
-            Self::migrate_to_encrypted(db_path, &key)?;
+            return Err("Existing plaintext archive needs a deliberate, data-preserving migration. No changes were made.".to_string());
         }
 
         let conn = Self::open_connection(db_path, &key)?;
 
-        // Cache derived key in keychain so biometric unlock can reuse it (ignore failure in dev)
-        let _ = set_generic_password("engram-cloud", "db-key", &key);
 
         self.key = key;
         self.conn = Some(conn);
@@ -229,27 +227,6 @@ impl EncryptedDb {
                 "No cached key found. Please unlock with your passphrase at least once.".to_string()
             })?;
         self.open_with_key(db_path, Zeroizing::new(raw_key))
-    }
-
-    /// Delete the existing DB file and create a fresh encrypted one (used after
-    /// passphrase reset via recovery key, where old ciphertext is unrecoverable).
-    pub fn reset_and_open(&mut self, db_path: &Path, passphrase: &str) -> Result<(), String> {
-        // Close any open connection first
-        self.conn = None;
-
-        // Remove old DB files
-        for suffix in &["", ".backup", "-wal", "-shm"] {
-            let p = if suffix.is_empty() {
-                db_path.to_path_buf()
-            } else {
-                let mut s = db_path.as_os_str().to_owned();
-                s.push(suffix);
-                std::path::PathBuf::from(s)
-            };
-            let _ = std::fs::remove_file(&p);
-        }
-
-        self.open(db_path, passphrase)
     }
 
     /// Zero the key and drop the connection (app lock).

@@ -52,7 +52,7 @@ async function seedFixtures(rawDb: RawDb): Promise<void> {
 beforeEach(async () => {
   resetMockDb();
   await runMigrations();
-  repo = new TransformationRepository(db as Parameters<typeof TransformationRepository>[0]);
+  repo = new TransformationRepository(db);
   await seedFixtures(db as RawDb);
 });
 

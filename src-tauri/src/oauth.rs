@@ -230,19 +230,10 @@ fn get_tokens_dir() -> Result<std::path::PathBuf, String> {
 fn store_tokens(provider: &str, tokens: &OAuthTokens) -> Result<(), String> {
     let tokens_json = serde_json::to_string(tokens).map_err(|e| e.to_string())?;
 
-    // Try Keychain first
-    let _ = delete_generic_password(KEYCHAIN_SERVICE, provider);
-    match set_generic_password(KEYCHAIN_SERVICE, provider, tokens_json.as_bytes()) {
-        Ok(_) => return Ok(()),
-        Err(_) => {
-            // Fall back to file
-            let path = get_tokens_dir()?.join(format!("{}.json", provider));
-            std::fs::write(&path, &tokens_json)
-                .map_err(|e| format!("Failed to store tokens: {}", e))?;
-            println!("OAuth tokens stored in file (keychain unavailable in dev mode)");
-            Ok(())
-        }
-    }
+    // Never downgrade credentials to plaintext files when Keychain is unavailable.
+    set_generic_password(KEYCHAIN_SERVICE, provider, tokens_json.as_bytes())
+        .map_err(|e| format!("Secure token storage unavailable: {}", e))
+
 }
 
 fn get_stored_tokens(provider: &str) -> Result<OAuthTokens, String> {
@@ -254,11 +245,8 @@ fn get_stored_tokens(provider: &str) -> Result<OAuthTokens, String> {
             }
         }
     }
-    // Fall back to file
-    let path = get_tokens_dir()?.join(format!("{}.json", provider));
-    let json_str = std::fs::read_to_string(&path)
-        .map_err(|_| format!("No tokens stored for {}", provider))?;
-    serde_json::from_str(&json_str).map_err(|e| e.to_string())
+    Err(format!("No secure tokens stored for {}", provider))
+
 }
 
 fn generate_pkce_verifier() -> String {

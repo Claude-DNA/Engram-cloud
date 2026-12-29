@@ -2,7 +2,7 @@ import { useEngramStore } from './engramStore';
 import { engramItemRepository } from '../repositories';
 import { personRepository } from '../repositories';
 import { lifePhaseRepository } from '../repositories';
-import type { CloudType } from '../types/engram';
+import type { CloudType, ProfileKind } from '../types/engram';
 
 /**
  * Engram Service — coordinates DB writes + surgical store updates.
@@ -47,7 +47,7 @@ export async function deleteEngramItem(id: number) {
   useEngramStore.getState().itemDeleted(id);
 }
 
-export async function createPerson(data: { name: string }) {
+export async function createPerson(data: { name: string; profile_kind?: ProfileKind }) {
   const person = await personRepository.create(data);
   useEngramStore.getState().personCreated(person);
   return person;

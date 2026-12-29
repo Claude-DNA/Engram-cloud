@@ -11,6 +11,7 @@ import Experience from './pages/Experience';
 import Timeline from './pages/Timeline';
 import Graph from './pages/Graph';
 import Settings from './pages/Settings';
+import ShareExperience from './pages/ShareExperience';
 import ImportView from './views/ImportView';
 import ReviewView from './views/ReviewView';
 import LockScreen from './views/LockScreen';
@@ -141,6 +142,7 @@ export default function App() {
           <Route path="/experience/:id" element={<ErrorBoundary><Experience /></ErrorBoundary>} />
           <Route path="/timeline" element={<ErrorBoundary><Timeline /></ErrorBoundary>} />
           <Route path="/graph" element={<ErrorBoundary><Graph /></ErrorBoundary>} />
+          <Route path="/share" element={<ErrorBoundary><ShareExperience /></ErrorBoundary>} />
           <Route path="/settings" element={<ErrorBoundary><Settings /></ErrorBoundary>} />
           <Route path="/import" element={<ErrorBoundary><ImportView /></ErrorBoundary>} />
           <Route path="/review/:jobId" element={<ErrorBoundary><ReviewView /></ErrorBoundary>} />

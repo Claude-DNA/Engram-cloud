@@ -2,6 +2,7 @@ import { NavLink, useNavigate } from 'react-router-dom';
 import { useEngramStore } from '../stores/engramStore';
 import { productionLoader } from '../stores/storeLoader';
 import { useAppStore } from '../store';
+import { clearTransformations, loadTransformationsForPerson } from '../stores/transformationService';
 import type { CloudType } from '../types/engram';
 import { VALID_CLOUD_TYPES } from '../types/engram';
 
@@ -49,8 +50,10 @@ export default function Sidebar() {
 
   const handlePersonChange = async (newId: number | null) => {
     setActivePersonId(newId);
+    clearTransformations();
     if (newId !== null) {
       await hydrate(productionLoader);
+      if (useEngramStore.getState().activePersonId === newId) await loadTransformationsForPerson(newId);
     }
   };
 
@@ -63,7 +66,7 @@ export default function Sidebar() {
       {/* Person selector */}
       <div className="p-3 border-b border-border">
         <label htmlFor="person-select" className="text-text-secondary text-xs uppercase tracking-wider block mb-1">
-          Person
+          Local profile
         </label>
         <select
           id="person-select"
@@ -74,7 +77,7 @@ export default function Sidebar() {
           {persons.length === 0 && <option value="">No persons</option>}
           {persons.map((p) => (
             <option key={p.id} value={p.id}>
-              {p.name}
+              {p.name} · {p.profile_kind === 'ai' ? 'AI' : 'Human'}
             </option>
           ))}
         </select>
@@ -140,6 +143,7 @@ export default function Sidebar() {
         >
           📥 Import
         </NavLink>
+        <NavLink to="/share" className={({isActive}) => `block px-3 py-2 text-sm transition-colors ${isActive?'text-accent-gold bg-accent-gold/10':'text-text-secondary hover:text-text-primary hover:bg-background/50'}`}>🔏 Share experiences</NavLink>
         <NavLink
           to="/settings"
           className={({ isActive }) =>

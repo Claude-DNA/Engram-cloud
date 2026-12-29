@@ -8,6 +8,13 @@ import type { Transformation } from '../types/engram';
 // In-memory cache of loaded transformations (lightweight, no Zustand needed for v1)
 let _transformationsCache: Transformation[] = [];
 let _listeners: Array<() => void> = [];
+let loadGeneration = 0;
+
+export function clearTransformations(): void {
+  loadGeneration++;
+  _transformationsCache = [];
+  notify();
+}
 
 export function getTransformations(): Transformation[] {
   return _transformationsCache;
@@ -25,9 +32,12 @@ function notify() {
 }
 
 export async function loadTransformationsForPerson(personId: number): Promise<Transformation[]> {
-  _transformationsCache = await transformationRepository.listByPerson(personId);
+  const generation = ++loadGeneration;
+  const values = await transformationRepository.listByPerson(personId);
+  if (generation !== loadGeneration) return [];
+  _transformationsCache = values;
   notify();
-  return _transformationsCache;
+  return values;
 }
 
 export async function createTransformation(data: {

@@ -56,3 +56,15 @@ The app uses a dark indigo palette defined as CSS custom properties:
 | `--color-text-primary` | `#e8e4f0` | Body text |
 | `--color-text-secondary` | `#9b93b0` | Muted text |
 | `--color-border` | `#2d2845` | Borders, dividers |
+
+## Foundation preview
+
+See [Engram product direction and current boundaries](docs/ENGRAM_VISION.md). This branch restores the frontend production build, introduces human/AI local profiles, privately preserved originals, and reviewed selective export. The native desktop backend has not been validated on this branch; use synthetic material only until native key rotation, recovery and storage security are tested.
+
+```bash
+npm ci
+npm run build
+npm run test:ci
+```
+
+The web build is the Tauri frontend, not a standalone hosted social network.

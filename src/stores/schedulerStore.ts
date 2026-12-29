@@ -30,7 +30,7 @@ interface SchedulerStoreActions {
   refreshUsage: () => void;
 }
 
-export const useSchedulerStore = create<SchedulerStoreState & SchedulerStoreActions>((set, get) => ({
+export const useSchedulerStore = create<SchedulerStoreState & SchedulerStoreActions>((set) => ({
   schedulerState: 'idle',
   budgetSettings: { dailyTokenCap: 10_000, monthlyCostCap: 5.00, mode: 'conservative' },
   usage: { tokensToday: 0, costThisMonth: 0, dailyCap: 10_000, monthlyCap: 5.00, burstBudget: 0 },

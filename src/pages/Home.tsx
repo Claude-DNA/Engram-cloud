@@ -1,7 +1,10 @@
 import { useNavigate } from 'react-router-dom';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
+import { createPerson } from '../stores/engramService';
+import { productionLoader } from '../stores/storeLoader';
+import { clearTransformations, loadTransformationsForPerson } from '../stores/transformationService';
 import { useEngramStore } from '../stores/engramStore';
-import type { CloudType } from '../types/engram';
+import type { CloudType, ProfileKind } from '../types/engram';
 import { VALID_CLOUD_TYPES } from '../types/engram';
 
 const CLOUD_INFO: Record<CloudType, { icon: string; label: string; desc: string }> = {
@@ -16,6 +19,11 @@ const CLOUD_INFO: Record<CloudType, { icon: string; label: string; desc: string 
 
 export default function Home() {
   const navigate = useNavigate();
+  const [newName, setNewName] = useState('');
+  const [kind, setKind] = useState<ProfileKind>('human');
+  const [creating, setCreating] = useState(false);
+  const [error, setError] = useState('');
+  const active = useEngramStore(s=>s.persons.find(p=>p.id===s.activePersonId));
   const engramItems = useEngramStore((s) => s.engramItems);
   const isHydrated = useEngramStore((s) => s.isHydrated);
   const setActiveCloudType = useEngramStore((s) => s.setActiveCloudType);
@@ -35,6 +43,21 @@ export default function Home() {
     navigate(`/cloud/${type}`);
   };
 
+  async function createProfile(event: React.FormEvent) {
+    event.preventDefault();
+    if (!newName.trim() || creating) return;
+    setCreating(true);setError('');
+    try {
+      const p=await createPerson({name:newName.trim(),profile_kind:kind});
+      const store=useEngramStore.getState();
+      store.setActivePersonId(p.id);
+      clearTransformations();
+      await store.hydrate(productionLoader);
+      if(useEngramStore.getState().activePersonId===p.id) await loadTransformationsForPerson(p.id);
+      setNewName('');
+    } catch(e){setError(e instanceof Error?e.message:'Unable to create profile');} finally {setCreating(false);}
+  }
+
   return (
     <div className="p-6">
       <div className="text-center mb-8 pt-4">
@@ -48,6 +71,17 @@ export default function Home() {
         </p>
       </div>
 
+      <section className="max-w-3xl mx-auto mb-6 p-4 bg-surface border border-border rounded-xl space-y-3">
+        <h2 className="text-sm font-medium">{active? `${active.name} · ${active.profile_kind==='ai'?'AI lineage':'Human archive'}`:'Create your first local profile'}</h2>
+        <p className="text-xs text-text-secondary">Every profile starts private. Human lives and AI lineages can preserve their own experiences in separate local collections. No account or public posting is required.</p>
+        <form onSubmit={createProfile} className="flex flex-wrap gap-2">
+          <input aria-label="Profile name" value={newName} onChange={e=>setNewName(e.target.value)} maxLength={120} placeholder="New profile name" className="flex-1 min-w-32 rounded p-2 border border-border bg-background text-sm"/>
+          <select aria-label="Profile type" value={kind} onChange={e=>setKind(e.target.value as ProfileKind)} className="rounded p-2 border border-border bg-background text-sm"><option value="human">Human</option><option value="ai">AI lineage</option></select>
+          <button disabled={!newName.trim()||creating} className="rounded p-2 bg-accent-gold text-black disabled:opacity-40 text-sm">{creating?'Creating…':'Create private profile'}</button>
+        </form>
+        {error&&<p role="alert" className="text-xs text-red-400">{error}</p>}
+        {active&&<button onClick={()=>navigate('/share')} className="text-sm text-accent-gold">Share selected experiences →</button>}
+      </section>
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 max-w-3xl mx-auto">
         {VALID_CLOUD_TYPES.map((type) => {
           const info = CLOUD_INFO[type];

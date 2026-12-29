@@ -6,7 +6,7 @@ export async function entropyToMnemonic(hexEntropy: string): Promise<string[]> {
   if (bytes.length !== 32) throw new Error('Entropy must be 32 bytes');
 
   // Compute SHA-256 checksum (first byte)
-  const hashBuffer = await crypto.subtle.digest('SHA-256', bytes);
+  const hashBuffer = await crypto.subtle.digest('SHA-256', new Uint8Array(bytes));
   const checksum = new Uint8Array(hashBuffer)[0];
 
   // Build 264-bit array: 256 bits entropy + 8 bits checksum

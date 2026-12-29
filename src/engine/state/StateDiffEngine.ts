@@ -44,7 +44,7 @@ export function diffStates(oldState: StateData | null, newState: StateData | nul
   if (!newState) return { diffs: [], magnitude: 0, isTransformation: false };
 
   // Compare numeric fields
-  const numericFields: Array<keyof StateData> = ['emotionIntensity', 'certainty', 'commitment'];
+  const numericFields = ['emotionIntensity', 'certainty', 'commitment'];
   for (const field of numericFields) {
     const oldVal = oldState[field] as number | undefined;
     const newVal = newState[field] as number | undefined;

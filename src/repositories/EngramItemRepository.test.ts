@@ -21,7 +21,7 @@ async function seedPerson(): Promise<number> {
     'INSERT INTO persons (name) VALUES (?)',
     ['Test Person'],
   );
-  const rows = await (db as { query: (sql: string, p: unknown[]) => Promise<{ id: number }[]> }).query(
+  const rows = await (db as unknown as { query: (sql: string, p: unknown[]) => Promise<{ id: number }[]> }).query(
     'SELECT id FROM persons ORDER BY id DESC LIMIT 1',
     [],
   );
@@ -31,7 +31,7 @@ async function seedPerson(): Promise<number> {
 beforeEach(async () => {
   resetMockDb();
   await runMigrations();
-  repo = new EngramItemRepository(db as Parameters<typeof EngramItemRepository>[0]);
+  repo = new EngramItemRepository(db);
   personId = await seedPerson();
 });
 
@@ -186,7 +186,7 @@ describe('EngramItemRepository.softDelete', () => {
     expect(found).toBeNull();
 
     // Raw query should still show the record with deleted_at set
-    const rows = await (db as { query: (sql: string, p: unknown[]) => Promise<{ deleted_at: string | null }[]> }).query(
+    const rows = await (db as unknown as { query: (sql: string, p: unknown[]) => Promise<{ deleted_at: string | null }[]> }).query(
       'SELECT deleted_at FROM engram_items WHERE id = ?',
       [item.id],
     );
@@ -232,7 +232,7 @@ describe('EngramItemRepository.list', () => {
       'INSERT INTO persons (name) VALUES (?)',
       ['Other Person'],
     );
-    const otherPersonRows = await (db as { query: (sql: string, p: unknown[]) => Promise<{ id: number }[]> }).query(
+    const otherPersonRows = await (db as unknown as { query: (sql: string, p: unknown[]) => Promise<{ id: number }[]> }).query(
       'SELECT id FROM persons WHERE name = ? LIMIT 1',
       ['Other Person'],
     );
@@ -299,7 +299,7 @@ describe('EngramItemRepository.search', () => {
       'INSERT INTO persons (name) VALUES (?)',
       ['Other'],
     );
-    const otherRows = await (db as { query: (sql: string, p: unknown[]) => Promise<{ id: number }[]> }).query(
+    const otherRows = await (db as unknown as { query: (sql: string, p: unknown[]) => Promise<{ id: number }[]> }).query(
       'SELECT id FROM persons WHERE name = ? LIMIT 1',
       ['Other'],
     );

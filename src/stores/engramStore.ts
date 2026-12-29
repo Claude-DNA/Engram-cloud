@@ -81,6 +81,7 @@ export interface StoreLoader {
 // --- Initial State ---
 
 const DEFAULT_PAGE_SIZE = 50;
+let hydrateGeneration = 0;
 
 const initialState: EngramStoreState = {
   persons: [],
@@ -105,13 +106,15 @@ export const useEngramStore = create<EngramStore>((set, get) => ({
   // --- Hydration ---
 
   hydrate: async (loader) => {
+    const generation = ++hydrateGeneration;
     set({ isLoading: true, error: null });
     try {
       const persons = await loader.loadPersons();
-      const firstPersonId = persons.length > 0 ? persons[0].id : null;
+      const requestedId = get().activePersonId;
+      const firstPersonId = persons.some(p => p.id === requestedId) ? requestedId : (persons[0]?.id ?? null);
 
-      const items = await loader.loadEngramItems({
-        person_id: firstPersonId ?? undefined,
+      const items = firstPersonId === null ? [] : await loader.loadEngramItems({
+        person_id: firstPersonId,
         limit: DEFAULT_PAGE_SIZE,
         offset: 0,
       });
@@ -121,6 +124,7 @@ export const useEngramStore = create<EngramStore>((set, get) => ({
         lifePhases = await loader.loadLifePhases(firstPersonId);
       }
 
+      if (generation !== hydrateGeneration) return;
       set({
         persons,
         activePersonId: firstPersonId,
@@ -132,6 +136,7 @@ export const useEngramStore = create<EngramStore>((set, get) => ({
         hasMore: items.length >= DEFAULT_PAGE_SIZE,
       });
     } catch (err) {
+      if (generation !== hydrateGeneration) return;
       set({
         error: err instanceof Error ? err.message : String(err),
         isLoading: false,
@@ -141,8 +146,9 @@ export const useEngramStore = create<EngramStore>((set, get) => ({
 
   loadMore: async (loader) => {
     const state = get();
-    if (state.isLoading || !state.hasMore) return;
+    if (state.isLoading || !state.hasMore || state.activePersonId === null) return;
 
+    const generation = hydrateGeneration;
     set({ isLoading: true });
     try {
       const moreItems = await loader.loadEngramItems({
@@ -152,6 +158,7 @@ export const useEngramStore = create<EngramStore>((set, get) => ({
         offset: state.currentOffset,
       });
 
+      if (generation !== hydrateGeneration) return;
       set({
         engramItems: [...state.engramItems, ...moreItems],
         currentOffset: state.currentOffset + moreItems.length,
@@ -169,7 +176,7 @@ export const useEngramStore = create<EngramStore>((set, get) => ({
   // --- Surgical updates (DB already written) ---
 
   itemCreated: (item) =>
-    set((state) => ({
+    set((state) => state.activePersonId !== null && item.person_id !== state.activePersonId ? {} : ({
       engramItems: [item, ...state.engramItems],
       currentOffset: state.currentOffset + 1,
     })),
@@ -236,7 +243,11 @@ export const useEngramStore = create<EngramStore>((set, get) => ({
 
   // --- UI actions ---
 
-  setActivePersonId: (id) => set({ activePersonId: id }),
+  setActivePersonId: (id) => {
+    if (get().activePersonId === id) return;
+    hydrateGeneration++;
+    set({ activePersonId: id, engramItems: [], lifePhases: [], currentOffset: 0, hasMore: true, isLoading: false, searchQuery: '' });
+  },
   setActiveCloudType: (type) => set({ activeCloudType: type }),
   setSearchQuery: (query) => set({ searchQuery: query }),
   setError: (error) => set({ error }),
@@ -265,5 +276,5 @@ export const useEngramStore = create<EngramStore>((set, get) => ({
 
   // --- Reset ---
 
-  reset: () => set(initialState),
+  reset: () => { hydrateGeneration++; set(initialState); },
 }));

@@ -16,7 +16,7 @@ function downloadFile(content: string, filename: string, mimeType: string) {
 }
 
 const FORMAT_OPTIONS: { value: ExportFormat; icon: string; label: string; desc: string }[] = [
-  { value: 'json', icon: '📄', label: 'JSON', desc: 'Full backup — all data, restorable' },
+  { value: 'json', icon: '📄', label: 'JSON', desc: 'Structured person and entries; not a complete vault backup' },
   { value: 'csv', icon: '📊', label: 'CSV', desc: 'Spreadsheet format, all clouds' },
   { value: 'markdown', icon: '📝', label: 'Markdown', desc: 'Human-readable archive' },
 ];
@@ -29,6 +29,8 @@ export default function ExportSettings() {
   const [format, setFormat] = useState<ExportFormat>('json');
   const [status, setStatus] = useState<string | null>(null);
   const [lastExport, setLastExport] = useState<string | null>(null);
+  const [confirmed,setConfirmed]=useState(false);
+  useEffect(()=>setConfirmed(false),[activePersonId,format]);
 
   useEffect(() => {
     settingsRepository.get('export_last_date').then((v) => {
@@ -37,7 +39,7 @@ export default function ExportSettings() {
   }, []);
 
   const handleExport = async () => {
-    if (!activePersonId) return;
+    if (!activePersonId || !confirmed) return;
     const name = activePerson?.name?.replace(/\s+/g, '_') ?? 'export';
     const ts = Date.now();
     try {
@@ -55,7 +57,8 @@ export default function ExportSettings() {
       const now = new Date().toISOString();
       setLastExport(now);
       await settingsRepository.set('export_last_date', now).catch(() => {});
-      setStatus('Export complete');
+      setStatus('Export complete (plaintext file)');
+      setConfirmed(false);
       setTimeout(() => setStatus(null), 3000);
     } catch (err) {
       setStatus(err instanceof Error ? err.message : 'Export failed');
@@ -105,9 +108,10 @@ export default function ExportSettings() {
       </div>
 
       <div className="space-y-2">
+        <label className="flex gap-2 text-xs text-amber-300"><input type="checkbox" checked={confirmed} onChange={e=>setConfirmed(e.target.checked)}/>I understand this is a plaintext export of the selected profile, not a full encrypted backup. Preserved original files are not included.</label>
         <button
           onClick={handleExport}
-          disabled={!activePersonId}
+          disabled={!activePersonId || !confirmed}
           className="px-6 py-2 bg-amber-500 text-black font-medium rounded-lg text-sm hover:bg-amber-400 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
         >
           Export All
@@ -120,7 +124,7 @@ export default function ExportSettings() {
 
       <div className="border border-slate-700/30 rounded-lg p-3">
         <p className="text-xs text-slate-500">
-          To export a selection of engrams, use the filter controls in the main view (coming in Phase 3).
+          For selective disclosure instead of exporting the profile, use Share experiences from the sidebar.
         </p>
       </div>
     </div>

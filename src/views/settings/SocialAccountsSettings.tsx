@@ -107,7 +107,7 @@ export default function SocialAccountsSettings() {
             cloud_type: 'memory',
             title: item.type === 'video'
               ? `${item.text.split('\n')[0]}`
-              : `${platform.name} ${item.type} (${new Date(item.createdAt).toLocaleDateString()})`,
+              : `${platform.label} ${item.type} (${new Date(item.createdAt).toLocaleDateString()})`,
             content: item.text,
             date: item.createdAt || null,
           });
@@ -127,7 +127,8 @@ export default function SocialAccountsSettings() {
           },
         }));
       }
-    }).catch((err) => {
+    }).catch(() => {
+      setStates((prev) => ({ ...prev, [platform.id]: { ...prev[platform.id], loading: false } }));
     });
   }, [pauseFlags]);
 
@@ -155,34 +156,7 @@ export default function SocialAccountsSettings() {
         <p className="text-slate-400 text-sm mt-1">
           Connect social accounts to import your post history.
         </p>
-        <button onClick={async () => {
-          setDebugLog(prev => [...prev, 'Button clicked...']);
-          try {
-            let personId = useEngramStore.getState().activePersonId;
-            setDebugLog(prev => [...prev, 'Person ID: ' + String(personId)]);
-            if (!personId) {
-              const person = await createPerson({ name: 'Me' });
-              useEngramStore.getState().setActivePersonId(person.id);
-              personId = person.id;
-              setDebugLog(prev => [...prev, 'Created person: ' + person.id]);
-            }
-            await engramItemRepository.create({
-              person_id: personId,
-              cloud_type: 'memory',
-              title: 'Test YouTube Item ' + Date.now(),
-              content: 'Debug test item from social sync',
-              date: new Date().toISOString(),
-            });
-            setDebugLog(prev => [...prev, 'SUCCESS - item saved!']);
-          } catch (err) {
-            setDebugLog(prev => [...prev, 'ERROR: ' + String(err)]);
-          }
-        }} className="mt-2 px-3 py-1 text-xs bg-emerald-600 text-white rounded">Test Save to DB</button>
-        {debugLog.length > 0 && (
-          <div className="mt-2 p-2 bg-slate-900 rounded text-xs font-mono text-green-400 max-h-40 overflow-y-auto">
-            {debugLog.map((l, i) => <div key={i}>{l}</div>)}
-          </div>
-        )}
+
       </div>
 
       <div className="space-y-3">

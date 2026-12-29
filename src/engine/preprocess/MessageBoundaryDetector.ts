@@ -12,7 +12,6 @@ const WHATSAPP_RE =
 
 // Email From/To/Subject headers
 const EMAIL_FROM_RE = /^From:\s*(.+)/i;
-const EMAIL_TO_RE = /^To:\s*(.+)/i;
 const EMAIL_SUBJECT_RE = /^Subject:\s*(.+)/i;
 const EMAIL_DATE_RE = /^Date:\s*(.+)/i;
 

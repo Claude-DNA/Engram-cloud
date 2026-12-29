@@ -1,5 +1,4 @@
 import type { EngramExport } from './exportService';
-import { EXPORT_SCHEMA_VERSION } from './exportService';
 import { personRepository, engramItemRepository, lifePhaseRepository, transformationRepository } from '../repositories';
 import { useEngramStore } from './engramStore';
 import { productionLoader } from './storeLoader';
@@ -70,7 +69,7 @@ export function validateImport(data: unknown): { valid: boolean; errors: string[
  */
 export async function importPersonGraph(
   data: EngramExport,
-  mode: 'merge' | 'replace',
+  _mode: 'merge' | 'replace',
 ): Promise<ImportResult> {
   const result: ImportResult = {
     personsCreated: 0,
@@ -83,7 +82,7 @@ export async function importPersonGraph(
 
   try {
     // Create or find person
-    const person = await personRepository.create({ name: data.person.name });
+    const person = await personRepository.create({ name: data.person.name, profile_kind: data.person.profile_kind === 'ai' ? 'ai' : 'human' });
     result.personsCreated = 1;
 
     // Map old IDs → new IDs

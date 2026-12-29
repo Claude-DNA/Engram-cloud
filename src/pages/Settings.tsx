@@ -1,13 +1,9 @@
 import { useState, useEffect } from 'react';
 import ProfileSettings from '../views/settings/ProfileSettings';
 import SecuritySettings from '../views/settings/SecuritySettings';
-import AISettings from '../views/settings/AISettings';
 import ImportSettings from '../views/settings/ImportSettings';
 import ExportSettings from '../views/settings/ExportSettings';
 import AboutSettings from '../views/settings/AboutSettings';
-import MacOSSettings from '../views/settings/MacOSSettings';
-import CloudStorageSettings from '../views/settings/CloudStorageSettings';
-import SocialAccountsSettings from '../views/settings/SocialAccountsSettings';
 import BudgetSettings from '../views/settings/BudgetSettings';
 import SourcePrioritySettings from '../views/settings/SourcePrioritySettings';
 
@@ -46,15 +42,15 @@ export default function Settings() {
     switch (activeSection) {
       case 'profile': return <ProfileSettings />;
       case 'security': return <SecuritySettings />;
-      case 'ai': return <AISettings />;
+      case 'ai': return <ExternalPreview title="AI processing" />;
       case 'import': return <ImportSettings />;
-      case 'cloud': return <CloudStorageSettings />;
-      case 'social': return <SocialAccountsSettings />;
+      case 'cloud': return <ExternalPreview title="Cloud storage" />;
+      case 'social': return <ExternalPreview title="Social accounts" />;
       case 'budget': return <BudgetSettings />;
       case 'priority': return <SourcePrioritySettings />;
       case 'export': return <ExportSettings />;
       case 'about': return <AboutSettings />;
-      case 'macos': return <MacOSSettings />;
+      case 'macos': return <ExternalPreview title="System-wide indexing and capture" />;
     }
   };
 
@@ -85,4 +81,10 @@ export default function Settings() {
       </main>
     </div>
   );
+}
+
+function ExternalPreview({ title }: { title: string }) {
+  return <section className="space-y-3"><h2 className="text-lg font-semibold text-white">{title}</h2>
+    <p className="text-slate-400 text-sm">Coming after security and consent validation. This preview will not connect accounts or send archive contents to AI providers.</p>
+    <p className="text-slate-500 text-xs">You can already create entries and use local, manually selected files.</p></section>;
 }

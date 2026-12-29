@@ -1,13 +1,14 @@
 import type { DbClient, Row } from '../lib/db';
 import { db as defaultDb } from '../lib/db';
 import { generateUUIDv7 } from '../lib/uuid';
-import type { Person } from '../types/engram';
+import type { Person, ProfileKind } from '../types/engram';
 
 function rowToPerson(row: Row): Person {
   return {
     id: row.id as number,
     uuid: row.uuid as string,
     name: row.name as string,
+    profile_kind: row.profile_kind === 'ai' ? 'ai' : 'human',
     created_at: row.created_at as string,
     updated_at: row.updated_at as string,
     deleted_at: (row.deleted_at as string | null) ?? null,
@@ -17,15 +18,15 @@ function rowToPerson(row: Row): Person {
 export class PersonRepository {
   constructor(private readonly client: DbClient) {}
 
-  async create(data: { name: string }): Promise<Person> {
+  async create(data: { name: string; profile_kind?: ProfileKind }): Promise<Person> {
     const uuid = generateUUIDv7();
     await this.client.execute(
-      'INSERT INTO persons (uuid, name) VALUES (?, ?)',
-      [uuid, data.name],
+      'INSERT INTO persons (uuid, name, profile_kind) VALUES (?, ?, ?)',
+      [uuid, data.name, data.profile_kind ?? 'human'],
     );
     const rows = await this.client.query(
-      'SELECT * FROM persons WHERE id = last_insert_rowid()',
-      [],
+      'SELECT * FROM persons WHERE uuid = ?',
+      [uuid],
     );
     return rowToPerson(rows[0]);
   }

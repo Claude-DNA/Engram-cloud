@@ -1,7 +1,11 @@
 import { create } from 'zustand';
 import { invoke } from '@tauri-apps/api/core';
+import { initDatabase, resetInitialized } from '../lib/initDatabase';
+import { useEngramStore } from './engramStore';
+import { clearTransformations } from './transformationService';
+import { useImportQueue } from '../engine/import/ImportQueue';
+import { useImportStore } from './importStore';
 import { settingsRepository } from '../repositories';
-import { initDatabase } from '../lib/initDatabase';
 
 interface AuthState {
   isLocked: boolean;
@@ -15,9 +19,8 @@ interface AuthState {
 }
 
 interface AuthActions {
-  unlock: (passphrase?: string) => Promise<void>;
+  unlock: (passphrase: string) => Promise<void>;
   unlockBiometric: () => Promise<void>;
-  setUnlocked: () => void;
   lock: () => void;
   resetActivity: () => void;
   checkTimeout: () => void;
@@ -45,24 +48,11 @@ export const useAuthStore = create<AuthState & AuthActions>((set, get) => {
     biometricAvailable: false,
 
     unlock: async (passphrase?: string) => {
-      if (passphrase) {
-        await invoke('unlock_database', { passphrase });
-        await initDatabase();
-        set({
-          isLocked: false,
-          dbReady: true,
-          lastActivity: Date.now(),
-          failedAttempts: 0,
-          cooldownUntil: null,
-        });
-      } else {
-        set({
-          isLocked: false,
-          lastActivity: Date.now(),
-          failedAttempts: 0,
-          cooldownUntil: null,
-        });
-      }
+      if (!passphrase) throw new Error('Passphrase required');
+      await invoke('unlock_database', { passphrase });
+      await initDatabase();
+      const minutes=Number(await settingsRepository.get('lock_timeout_minutes').catch(()=>null));
+      set({isLocked:false,dbReady:true,lastActivity:Date.now(),failedAttempts:0,cooldownUntil:null,lockTimeoutMinutes:[1,5,15,30].includes(minutes)?minutes:5});
     },
 
     unlockBiometric: async () => {
@@ -77,25 +67,21 @@ export const useAuthStore = create<AuthState & AuthActions>((set, get) => {
       });
     },
 
-    setUnlocked: () =>
-      set({
-        isLocked: false,
-        dbReady: true,
-        lastActivity: Date.now(),
-        failedAttempts: 0,
-        cooldownUntil: null,
-      }),
-
     lock: () => {
-      invoke('lock_database').catch(console.error);
       set({ isLocked: true, dbReady: false });
+      resetInitialized();
+      useEngramStore.getState().reset();
+      clearTransformations();
+      useImportQueue.setState({jobs:[],activeJobId:null});
+      useImportStore.getState().resetSession();
+      invoke('lock_database').catch(console.error);
     },
 
     resetActivity: () => set({ lastActivity: Date.now() }),
 
     checkTimeout: () => {
       const { isLocked, lastActivity, lockTimeoutMinutes } = get();
-      if (isLocked) return;
+      if (isLocked || !get().dbReady) return;
       const idleMs = Date.now() - lastActivity;
       const timeoutMs = lockTimeoutMinutes * 60 * 1_000;
       if (idleMs >= timeoutMs) {
@@ -116,29 +102,18 @@ export const useAuthStore = create<AuthState & AuthActions>((set, get) => {
       try {
         const hasPass = await invoke<boolean>('has_passphrase');
 
-        // Check auth_required setting (default: true)
-        let authRequired = true;
-        try {
-          const setting = await settingsRepository.get('auth_required');
-          if (setting === 'false') authRequired = false;
-        } catch {
-          // DB not ready yet — default to requiring auth
-        }
-
         // Check biometric availability
         const biometricAvailable = await invoke<boolean>('check_biometric_availability').catch(() => false);
 
         if (!hasPass) {
           set({ isFirstLaunch: true, isLocked: false, biometricAvailable });
-        } else if (!authRequired) {
-          set({ isFirstLaunch: false, isLocked: false, biometricAvailable });
         } else {
           set({ isFirstLaunch: false, isLocked: true, biometricAvailable });
         }
       } catch (err) {
         console.error('Auth init error:', err);
-        // Treat as first launch if backend is unavailable (e.g. tests)
-        set({ isFirstLaunch: true, isLocked: false });
+        // Fail closed if the backend is unavailable or the archive cannot be opened.
+        set({ isFirstLaunch: false, isLocked: true, dbReady: false });
       }
     },
   };

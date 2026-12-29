@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import type { CloudType, EngramItem, LifePhase } from '../types/engram';
+import type { CloudType, EngramItem } from '../types/engram';
 import { VALID_CLOUD_TYPES } from '../types/engram';
 import { useEngramStore } from '../stores/engramStore';
 import { useFocusTrap } from '../lib/useFocusTrap';

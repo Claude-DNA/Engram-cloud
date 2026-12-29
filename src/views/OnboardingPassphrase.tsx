@@ -19,17 +19,12 @@ function getStrength(pass: string): { score: number; label: string; color: strin
 }
 
 export default function OnboardingPassphrase() {
-  const [step, setStep] = useState<1 | 2>(1);
   const [passphrase, setPassphrase] = useState('');
   const [confirm, setConfirm] = useState('');
   const [showPass, setShowPass] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-
-  // Recovery key state
-  const [recoveryWords, setRecoveryWords] = useState<string[]>([]);
-  const [savedChecked, setSavedChecked] = useState(false);
 
   const setFirstLaunch = useAuthStore((s) => s.setFirstLaunch);
   const unlock = useAuthStore((s) => s.unlock);
@@ -53,25 +48,10 @@ export default function OnboardingPassphrase() {
     setLoading(true);
     try {
       await invoke('create_passphrase', { passphrase });
-      // Generate recovery key — Rust hashes and stores it, returns the 24 words
-      const words = await invoke<string[]>('generate_recovery_key');
-      setRecoveryWords(words);
-      setStep(2);
+      try { await unlock(passphrase); } finally { setFirstLaunch(false); }
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleContinue = async () => {
-    // Recovery key is already hashed and stored by generate_recovery_key
-    setLoading(true);
-    try {
-      await unlock(passphrase);
-      setFirstLaunch(false);
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : String(err));
       setLoading(false);
     }
   };
@@ -86,14 +66,13 @@ export default function OnboardingPassphrase() {
         }}
       />
 
-      {step === 1 ? (
         <div className="relative w-full max-w-md mx-4 rounded-2xl border border-indigo-500/20 bg-slate-800/90 p-8 shadow-2xl backdrop-blur-sm">
           {/* Header */}
           <div className="mb-6 text-center">
             <div className="mb-3 text-5xl">🧠</div>
             <h1 className="text-2xl font-bold text-white">Welcome to Engram Cloud</h1>
             <p className="mt-1 text-sm text-slate-400">
-              Create a passphrase to protect your memories
+              Create a passphrase to protect your archive. Keep it securely: recovery is not yet supported.
             </p>
           </div>
 
@@ -225,69 +204,6 @@ export default function OnboardingPassphrase() {
             </button>
           </form>
         </div>
-      ) : (
-        /* Step 2: Recovery Key */
-        <div className="relative w-full max-w-lg mx-4 rounded-2xl border border-indigo-500/20 bg-slate-800/90 p-8 shadow-2xl backdrop-blur-sm max-h-[90vh] overflow-y-auto">
-          <div className="mb-5 text-center">
-            <div className="mb-2 text-4xl">🔑</div>
-            <h1 className="text-xl font-bold text-white">Save Your Recovery Key</h1>
-            <p className="mt-1 text-sm text-slate-400">Step 2 of 2</p>
-          </div>
-
-          {/* Warning */}
-          <div className="mb-5 rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3">
-            <div className="flex gap-2">
-              <span className="mt-0.5 shrink-0 text-amber-400">⚠️</span>
-              <p className="text-xs leading-relaxed text-amber-300/90">
-                <span className="font-semibold">Write these 24 words down.</span>{' '}
-                This is the ONLY way to recover if you forget your passphrase. Store them somewhere safe and offline.
-              </p>
-            </div>
-          </div>
-
-          {/* 6×4 word grid */}
-          <div className="mb-5 grid grid-cols-6 gap-2">
-            {recoveryWords.map((word, i) => (
-              <div
-                key={i}
-                className="rounded-lg border border-slate-600/40 bg-slate-700/50 px-2 py-2 text-center"
-              >
-                <span className="block text-[10px] text-slate-500 leading-none mb-0.5">{i + 1}</span>
-                <span className="text-xs font-mono font-medium text-slate-200">{word}</span>
-              </div>
-            ))}
-          </div>
-
-          {/* Confirmation checkbox */}
-          <label className="mb-5 flex cursor-pointer items-start gap-3">
-            <input
-              type="checkbox"
-              checked={savedChecked}
-              onChange={(e) => setSavedChecked(e.target.checked)}
-              className="mt-0.5 h-4 w-4 shrink-0 accent-amber-500 cursor-pointer"
-            />
-            <span className="text-sm text-slate-300">
-              I have written down my 24 recovery words and stored them safely.
-            </span>
-          </label>
-
-          {error && (
-            <p className="mb-3 text-sm text-red-400" role="alert">
-              {error}
-            </p>
-          )}
-
-          <button
-            type="button"
-            onClick={handleContinue}
-            disabled={!savedChecked || loading}
-            className="w-full rounded-lg bg-amber-500/90 px-4 py-3 font-semibold transition-all hover:bg-amber-400 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40"
-            style={{ color: '#1e1b2e' }}
-          >
-            {loading ? 'Saving…' : 'Continue to App'}
-          </button>
-        </div>
-      )}
     </div>
   );
 }

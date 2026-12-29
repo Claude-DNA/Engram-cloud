@@ -26,7 +26,6 @@ interface ConnectionsListProps {
 }
 
 export default function ConnectionsList({
-  itemId,
   forward,
   inverse,
   onDelete,

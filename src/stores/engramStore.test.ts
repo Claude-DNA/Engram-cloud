@@ -7,6 +7,8 @@ import type { EngramItem, Person, LifePhase } from '../types/engram';
 
 const mockPerson: Person = {
   id: 1,
+  uuid: 'person-1',
+  profile_kind: 'human',
   name: 'Test Person',
   created_at: '2026-01-01T00:00:00Z',
   updated_at: '2026-01-01T00:00:00Z',
@@ -15,6 +17,8 @@ const mockPerson: Person = {
 
 const mockPerson2: Person = {
   id: 2,
+  uuid: 'person-2',
+  profile_kind: 'ai',
   name: 'Another Person',
   created_at: '2026-01-02T00:00:00Z',
   updated_at: '2026-01-02T00:00:00Z',
@@ -23,6 +27,7 @@ const mockPerson2: Person = {
 
 const mockItem: EngramItem = {
   id: 1,
+  uuid: 'item-1',
   person_id: 1,
   cloud_type: 'memory',
   title: 'First memory',
@@ -36,6 +41,7 @@ const mockItem: EngramItem = {
 
 const mockItem2: EngramItem = {
   id: 2,
+  uuid: 'item-2',
   person_id: 1,
   cloud_type: 'belief',
   title: 'A core belief',
@@ -49,6 +55,7 @@ const mockItem2: EngramItem = {
 
 const mockPhase: LifePhase = {
   id: 1,
+  uuid: 'phase-1',
   person_id: 1,
   name: 'Childhood',
   start_date: '1990-01-01',
@@ -392,5 +399,35 @@ describe('engramStore', () => {
       expect(state.activeCloudType).toBeNull();
       expect(state.searchQuery).toBe('');
     });
+  });
+});
+
+describe('profile isolation', () => {
+  beforeEach(()=>useEngramStore.getState().reset());
+  it('hydrates the explicitly selected profile rather than always selecting the first', async()=>{
+    useEngramStore.setState({activePersonId:2});
+    const requested: Array<number|undefined> = [];
+    await useEngramStore.getState().hydrate(createMockLoader({
+      loadPersons:async()=>[mockPerson,mockPerson2],
+      loadEngramItems:async(filters)=>{requested.push(filters.person_id);return [{...mockItem,person_id:2}];},
+      loadLifePhases:async()=>[],
+    }));
+    expect(requested).toEqual([2]);
+    expect(useEngramStore.getState().activePersonId).toBe(2);
+    expect(useEngramStore.getState().engramItems.every(e=>e.person_id===2)).toBe(true);
+  });
+  it('immediately clears the previous profile and ignores an in-flight hydrate after switching',async()=>{
+    useEngramStore.setState({activePersonId:1,engramItems:[mockItem]});
+    let finish: ((items:EngramItem[])=>void)|undefined;
+    const task=useEngramStore.getState().hydrate(createMockLoader({
+      loadPersons:async()=>[mockPerson,mockPerson2],
+      loadEngramItems:()=>new Promise(resolve=>{finish=resolve;}),
+    }));
+    await Promise.resolve();
+    useEngramStore.getState().setActivePersonId(2);
+    expect(useEngramStore.getState().engramItems).toEqual([]);
+    finish?.([mockItem]);await task;
+    expect(useEngramStore.getState().activePersonId).toBe(2);
+    expect(useEngramStore.getState().engramItems).toEqual([]);
   });
 });

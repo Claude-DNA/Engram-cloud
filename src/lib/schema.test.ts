@@ -15,7 +15,7 @@ describe("schema golden integration test", () => {
     resetMockDb();
   });
 
-  it("creates all 7 tables and virtual FTS5 table", async () => {
+  it("creates core tables and original archive storage", async () => {
     await runMigrations();
     const tables = await db.query(
       "SELECT name FROM sqlite_master WHERE type='table' OR type='shadow' OR type IS NULL ORDER BY name",
@@ -29,6 +29,7 @@ describe("schema golden integration test", () => {
     expect(tableNames).toContain("engram_item_experiences");
     expect(tableNames).toContain("tags");
     expect(tableNames).toContain("engram_item_tags");
+    expect(tableNames).toContain("archive_sources");
   });
 
   it("golden integration: create entities, link, and query", async () => {

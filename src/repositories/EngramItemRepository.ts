@@ -52,8 +52,8 @@ export class EngramItemRepository {
       ],
     );
     const rows = await this.client.query(
-      'SELECT * FROM engram_items WHERE id = last_insert_rowid()',
-      [],
+      'SELECT * FROM engram_items WHERE uuid = ?',
+      [uuid],
     );
     return rowToEngramItem(rows[0]);
   }

@@ -4,7 +4,6 @@
 import type { AIProvider } from '../ai/AIProvider';
 import type { CostGovernor } from '../ai/CostGovernor';
 import type { ImportChunk, ExtractedEngramItem } from '../import/types';
-import { RecoveryManager } from '../recovery/RecoveryManager';
 import { buildLearnedRulesText } from '../learning/PromptTuner';
 import { findDuplicates } from '../dedup/SemanticDeduper';
 import { diffStates } from '../state/StateDiffEngine';
@@ -44,7 +43,6 @@ const MODEL_TEMPERATURE = 0.3;
 const MAX_TOKENS = 4096;
 
 export class ExtractionPipeline {
-  private recovery = new RecoveryManager();
 
   constructor(private opts: PipelineOptions) {}
 
