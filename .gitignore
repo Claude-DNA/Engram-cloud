@@ -37,3 +37,7 @@ Thumbs.db
 *.swo
 coverage/
 src-tauri/google-oauth.json
+
+# Generated offline testing build
+dist-demo/
+Engram-Cloud-Test-Sandbox.html

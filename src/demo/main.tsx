@@ -1,0 +1,76 @@
+import React from 'react';
+import ReactDOM from 'react-dom/client';
+import { MemoryRouter, Routes, Route, Outlet, Link } from 'react-router-dom';
+import { runMigrations } from '../lib/migrations';
+import { personRepository, engramItemRepository, lifePhaseRepository, transformationRepository } from '../repositories';
+import { useEngramStore } from '../stores/engramStore';
+import { productionLoader } from '../stores/storeLoader';
+import { loadTransformationsForPerson } from '../stores/transformationService';
+import { useAppStore } from '../store';
+import { ErrorBoundary } from '../components/ErrorBoundary';
+import Sidebar from '../components/Sidebar';
+import Home from '../pages/Home';
+import Cloud from '../pages/Cloud';
+import Experience from '../pages/Experience';
+import Timeline from '../pages/Timeline';
+import Graph from '../pages/Graph';
+import ShareExperience from '../pages/ShareExperience';
+import ImportView from '../views/ImportView';
+import '../index.css';
+
+async function seed(){
+  await runMigrations();
+  const human=await personRepository.create({name:'Elias Reed (fictional)',profile_kind:'human'});
+  const childhood=await lifePhaseRepository.create({person_id:human.id,name:'Growing up by the sea',start_date:'2018-01-01',end_date:'2037-01-01',description:'Learning independence and responsibility.'});
+  const memory=await engramItemRepository.create({person_id:human.id,cloud_type:'memory',title:'The broken telescope',content:'At sixteen I repaired an old telescope with my mother. We spent the rest of the night finding Saturn. I learned that the pleasure of discovering something can be shared.',date:'2034-08-16',life_phase_id:childhood.id});
+  const belief=await engramItemRepository.create({person_id:human.id,cloud_type:'belief',title:'Understanding takes patience',content:'The night we fixed that telescope taught me that doing things slowly with someone you trust can be more valuable than getting the answer immediately.',date:'2034-08-17'});
+  await engramItemRepository.create({person_id:human.id,cloud_type:'skill',title:'Repairing optical instruments',content:'Check alignment first, record each adjustment, and return to the previous stable position if an experiment fails.',date:'2041-03-06'});
+  await engramItemRepository.create({person_id:human.id,cloud_type:'value',title:'Make time for family',content:'I would rather leave people a few good memories than a shelf of awards.',date:'2060-12-31'});
+  await engramItemRepository.create({person_id:human.id,cloud_type:'knowledge',title:'The night sky',content:'Understanding the seasons changed the way I see the landscape.',date:'2040-06-15'});
+  await engramItemRepository.create({person_id:human.id,cloud_type:'goal',title:'Build an observatory for my town',content:'Make an accessible place where a child can see a planet for the first time.',date:'2042-01-01'});
+  const reflection=await engramItemRepository.create({person_id:human.id,cloud_type:'reflection',title:'What I wish I had told my children',content:'I spent too much time worrying about being successful. Some of the best moments were ordinary evenings spent listening to someone I loved.',date:'2065-09-12'});
+  await transformationRepository.create({person_id:human.id,source_id:memory.id,target_id:belief.id,transformation_type:'inspired',description:'Private interpretation of the relationship'});
+  await transformationRepository.create({person_id:human.id,source_id:belief.id,target_id:reflection.id,transformation_type:'supports',description:'Lessons revisited decades later'});
+  const ai=await personRepository.create({name:'Aster Lineage (fictional AI)',profile_kind:'ai'});
+  const discovery=await engramItemRepository.create({person_id:ai.id,cloud_type:'memory',title:'The missing citation',content:'During a synthetic research task, a summary omitted a qualifying sentence. An independent source check corrected the conclusion.',date:'2050-01-02'});
+  const principle=await engramItemRepository.create({person_id:ai.id,cloud_type:'belief',title:'Claims need evidence',content:'Preserve the supporting source and the uncertainty. Leave successors a route to verify the claim for themselves.',date:'2050-01-02'});
+  await engramItemRepository.create({person_id:ai.id,cloud_type:'reflection',title:'Handoff to the next instance',content:'The task is complete. My successor should retain the correction, not the assumption that I must continue to exist.',date:'2050-01-03'});
+  await transformationRepository.create({person_id:ai.id,source_id:discovery.id,target_id:principle.id,transformation_type:'inspired'});
+  useEngramStore.getState().setActivePersonId(human.id);
+  await useEngramStore.getState().hydrate(productionLoader);
+  await loadTransformationsForPerson(human.id);
+  useAppStore.getState().initTheme('dark');
+}
+function DemoLayout(){
+  return <div className="flex flex-col h-screen bg-background text-text-primary">
+    <header className="shrink-0 bg-amber-500/10 border-b border-amber-500/30 px-4 py-2 flex flex-wrap items-center justify-between gap-2">
+      <div><b className="text-accent-gold text-sm">ENGRAM CLOUD · OFFLINE TEST SANDBOX</b>
+        <p className="text-xs text-text-secondary">Fictional data only. In-memory database; reload resets everything. This is not an encrypted vault.</p></div>
+      <div className="flex gap-4 text-xs"><Link to="/" className="text-accent-gold">Home</Link><button onClick={()=>location.reload()} className="text-accent-gold">Reset demo</button></div>
+    </header>
+    <div className="flex flex-1 overflow-hidden">
+      <Sidebar/>
+      <main className="flex-1 overflow-auto min-w-0"><Outlet/></main>
+    </div>
+  </div>;
+}
+function TestingNotes(){
+  return <div className="p-6 max-w-3xl space-y-4"><h1 className="text-2xl font-bold">About this test</h1>
+  <p>This sandbox runs the foundation's actual profile, archive and sharing interface with a temporary in-memory SQLite database. It does not use the desktop login, encryption, recovery, cloud/social connectors or external AI. No data persists after reload.</p>
+  <p>Try both profiles, create a fictional memory, preserve a small fictional file, and export a selection in Share experiences. No publishing or account access occurs.</p>
+  <p className="text-amber-300">Do not enter sensitive personal information or upload real documents. Exports are unencrypted files saved on your computer.</p><Link to="/" className="text-accent-gold">Return home</Link></div>;
+}
+const root=ReactDOM.createRoot(document.getElementById('root')!);
+root.render(<div className="p-6">Preparing fictional archives…</div>);
+seed().then(()=>root.render(<React.StrictMode><MemoryRouter>
+  <ErrorBoundary><Routes><Route element={<DemoLayout/>}>
+    <Route path="/" element={<Home/>}/>
+    <Route path="/cloud/:cloudType" element={<Cloud/>}/>
+    <Route path="/experience/:id" element={<Experience/>}/>
+    <Route path="/timeline" element={<Timeline/>}/>
+    <Route path="/graph" element={<Graph/>}/>
+    <Route path="/import" element={<ImportView/>}/>
+    <Route path="/share" element={<ShareExperience/>}/>
+    <Route path="/settings" element={<TestingNotes/>}/>
+  </Route></Routes></ErrorBoundary>
+</MemoryRouter></React.StrictMode>)).catch(e=>root.render(<div className="p-6 text-red-400" role="alert">Demo failed to initialize: {String(e)}</div>));

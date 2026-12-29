@@ -68,3 +68,20 @@ npm run test:ci
 ```
 
 The web build is the Tauri frontend, not a standalone hosted social network.
+
+### Offline testing sandbox (any recent Chromium browser)
+
+```bash
+npm ci
+npm run build:demo
+```
+
+Download or open `Engram-Cloud-Test-Sandbox.html` directly in Chrome or Edge. The demo uses the actual foundation UI and migration/repository code, with SQLite compiled to WASM and a synthetic database held only in memory. Nothing is connected to a real account, saved persistently or published. Refreshing resets all changes. Do **not** import sensitive material into this sandbox; the native encrypted vault is not part of it.
+
+The optional automated smoke test requires Python Playwright and an installed Chromium browser:
+
+```bash
+python scripts/test-offline-demo.py
+```
+
+Set `BROWSER_EXECUTABLE` to a compatible Chromium executable if needed. It tests the bundled file offline, sample profiles, selected disclosure and original-file round trips. It is not a native security or social-network integration test.

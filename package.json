@@ -12,7 +12,8 @@
     "format": "prettier --write .",
     "test": "vitest",
     "test:ci": "vitest run --coverage",
-    "test:e2e": "echo \"E2E tests not yet configured\""
+    "test:e2e": "echo \"E2E tests not yet configured\"",
+    "build:demo": "vite build --config vite.demo.config.ts && node scripts/build-offline-demo.mjs"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.0.0",
