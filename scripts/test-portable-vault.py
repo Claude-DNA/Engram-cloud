@@ -228,6 +228,13 @@ def run():
   expect(reread.get_by_role('heading',name=unique)).not_to_be_visible()
   assert reread.evaluate('localStorage.length + sessionStorage.length')==0
   print('PASS reload discards decrypted session, no browser-storage persistence')
+  c4.close()
+  c5,older=fresh()
+  vault(older);inspect(older,Path('src/demo/fixtures/v1-schema-007.engram-vault'),'fictional golden backup passphrase');commit(older)
+  older.get_by_role('link',name='Import',exact=False).click()
+  expect(older.get_by_text('fictional-note.txt',exact=True)).to_be_visible()
+  print('PASS backup file from the first vault build restores')
+  c5.close()
   m=b.new_context(offline=True,viewport={'width':390,'height':844},is_mobile=True,device_scale_factor=1,has_touch=True)
   mobile=m.new_page();mobile.on('pageerror',lambda e:errors.append(str(e)));mobile.on('request',lambda r:network.append(r.url) if r.url.startswith(('http:','https:')) else None)
   mobile.goto(file.as_uri());expect(mobile.get_by_role('heading',name='A life in context')).to_be_visible(timeout=15000)
