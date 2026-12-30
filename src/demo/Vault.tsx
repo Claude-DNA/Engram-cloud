@@ -127,6 +127,7 @@ export default function Vault(){
           <div><dt className="text-text-secondary">Connections</dt><dd className="text-xl font-semibold">{prepared.summary.connections}</dd></div>
           <div><dt className="text-text-secondary">Original files</dt><dd className="text-xl font-semibold">{prepared.summary.originals}</dd></div>
         </dl>
+        {prepared.summary.upgraded&&<p className="text-sm"><strong>Made by an older version.</strong> This copy was upgraded in memory to match this version. Your backup file is unchanged; after restoring, create a new backup in the current format.</p>}
         <p className="text-sm">Restoring replaces the current temporary session, not the encrypted file on disk. Download a backup of current work first if needed. It does not merge the archives.</p>
         <label className="flex gap-2 text-sm"><input type="checkbox" checked={replace} onChange={e=>setReplace(e.target.checked)}/> Replace the current in-memory session with this verified backup.</label>
         <div className="flex flex-wrap gap-2"><button className={button} disabled={busy||!replace} onClick={()=>void restore()}>Restore verified archive</button><button className="rounded-lg border border-border px-3 py-2 text-sm" disabled={busy} onClick={()=>{discardStage();setStatus('Staged restore discarded. Current archive unchanged.');}}>Cancel restore</button></div>

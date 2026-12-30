@@ -34,8 +34,10 @@ export async function prepareSnapshot(payload:Uint8Array):Promise<PreparedSnapsh
   const usedKeys=new Set<string>();
   for(const pair of bindings.posts){
     if(!Array.isArray(pair)||pair.length!==2||typeof pair[0]!=='string'||typeof pair[1]!=='string'||
-      !fixtureLookup.has(pair[1])||keyPairs.has(pair[0])||usedKeys.has(pair[1]))invalid();
-    keyPairs.set(pair[0],pair[1]);usedKeys.add(pair[1]);
+      keyPairs.has(pair[0])||usedKeys.has(pair[1]))invalid();
+    usedKeys.add(pair[1]);
+    // Older backups can name a sample photo this build no longer bundles; drop the decoration only.
+    if(fixtureLookup.has(pair[1]))keyPairs.set(pair[0],pair[1]);
   }
   const portraitId=bindings.portraits[0];
   if(portraitId!==undefined&&(!Number.isSafeInteger(portraitId)||portraitId<1))invalid();

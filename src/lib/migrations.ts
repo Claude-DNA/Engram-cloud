@@ -1,16 +1,18 @@
 import { db } from "./db";
+import type { DbClient } from "./db";
 
 const migrationModules = import.meta.glob("../migrations/*.sql", {
   as: "raw",
   eager: true,
 }) as Record<string, string>;
 
-interface Migration {
+export interface Migration {
   name: string;
   sql: string;
 }
 
-function getMigrations(): Migration[] {
+/** All migrations this build knows, in the order they are applied. */
+export function getMigrations(): Migration[] {
   return Object.entries(migrationModules)
     .map(([path, sql]) => ({
       name: path.split("/").pop()!.replace(".sql", ""),
@@ -50,7 +52,11 @@ function splitSqlStatements(sql: string): string[] {
   return statements;
 }
 
-export async function runMigrations(): Promise<void> {
+/** Bring one database up to date. Migrations it has already recorded are skipped. */
+export async function applyMigrations(
+  db: DbClient,
+  migrations: readonly Migration[],
+): Promise<void> {
   await db.execute(
     `CREATE TABLE IF NOT EXISTS _migrations (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -62,8 +68,6 @@ export async function runMigrations(): Promise<void> {
 
   const applied = await db.query("SELECT name FROM _migrations", []);
   const appliedNames = new Set(applied.map((r) => r.name as string));
-
-  const migrations = getMigrations();
 
   for (const migration of migrations) {
     if (appliedNames.has(migration.name)) continue;
@@ -106,6 +110,10 @@ export async function runMigrations(): Promise<void> {
       throw new Error(`Migration ${migration.name} failed: ${err}`);
     }
   }
+}
+
+export async function runMigrations(): Promise<void> {
+  await applyMigrations(db, getMigrations());
 
   const path = await db.getPath();
   console.log(`Database initialized at ${path}`);
