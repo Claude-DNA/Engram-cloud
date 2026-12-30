@@ -1,6 +1,6 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
-import { MemoryRouter, Routes, Route, Outlet, Link } from 'react-router-dom';
+import { MemoryRouter, Routes, Route, Outlet, Link, NavLink } from 'react-router-dom';
 import { runMigrations } from '../lib/migrations';
 import { personRepository, engramItemRepository, lifePhaseRepository, transformationRepository } from '../repositories';
 import { useEngramStore } from '../stores/engramStore';
@@ -45,15 +45,15 @@ async function seed(){
 }
 function DemoLayout(){
   return <div className="flex flex-col h-screen bg-background text-text-primary">
-    <header className="shrink-0 bg-amber-500/10 border-b border-amber-500/30 px-4 py-2 flex flex-wrap items-center justify-between gap-2">
-      <div><b className="text-accent-gold text-sm">ENGRAM CLOUD · OFFLINE TEST SANDBOX</b>
-        <p className="text-xs text-text-secondary">Fictional data only. In-memory database; reload resets everything. This is not an encrypted vault.</p></div>
-      <div className="flex gap-4 text-xs"><button onClick={()=>useAppStore.getState().toggleSidebar()} aria-label="Toggle sidebar">Menu</button><Link to="/" className="text-accent-gold">Home</Link><button onClick={()=>location.reload()} className="text-accent-gold">Reset demo</button></div>
+    <header className="eng-demo-bar">
+      <div className="eng-brand"><span className="eng-brand-mark" aria-hidden="true">e</span><span>Engram<span className="eng-brand-light">Cloud</span></span><span className="eng-preview-badge">Preview</span></div>
+      <div className="eng-demo-tools"><span className="eng-demo-note">Fictional data · resets on reload · not an encrypted vault</span><button onClick={()=>useAppStore.getState().toggleSidebar()} aria-label="Toggle sidebar">Menu</button><Link to="/">Home</Link><button onClick={()=>location.reload()}>Reset demo</button></div>
     </header>
     <div className="flex flex-1 overflow-hidden">
       <Sidebar/>
       <main className="flex-1 overflow-auto min-w-0"><Outlet/></main>
     </div>
+    <nav className="eng-mobile-dock" aria-label="Mobile navigation"><NavLink to="/" end>Home</NavLink><NavLink to="/talk">Talk</NavLink><NavLink to="/timeline">Story</NavLink><NavLink to="/persona">Explore</NavLink><NavLink to="/share">Share</NavLink></nav>
   </div>;
 }
 function TestingNotes(){
@@ -66,7 +66,7 @@ const root=ReactDOM.createRoot(document.getElementById('root')!);
 root.render(<div className="p-6">Preparing fictional archives…</div>);
 seed().then(()=>root.render(<React.StrictMode><MemoryRouter>
   <ErrorBoundary><Routes><Route element={<DemoLayout/>}>
-    <Route path="/" element={<Home/>}/>
+    <Route path="/" element={<Home demo/>}/>
     <Route path="/talk" element={<Talk demo/>}/>
     <Route path="/persona" element={<Persona demo/>}/>
     <Route path="/cloud/:cloudType" element={<Cloud/>}/>

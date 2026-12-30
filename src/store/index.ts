@@ -23,7 +23,7 @@ function applyTheme(resolved: 'dark' | 'light') {
 }
 
 export const useAppStore = create<AppState>((set, get) => ({
-  sidebarOpen: true,
+  sidebarOpen: typeof window === 'undefined' || window.innerWidth > 680,
   theme: 'light',
   resolvedTheme: 'light',
 

@@ -6,16 +6,6 @@ import { clearTransformations, loadTransformationsForPerson } from '../stores/tr
 import type { CloudType } from '../types/engram';
 import { VALID_CLOUD_TYPES } from '../types/engram';
 
-const CLOUD_ICONS: Record<CloudType, string> = {
-  memory: '🧠',
-  knowledge: '📚',
-  belief: '✨',
-  value: '💎',
-  skill: '🛠',
-  goal: '🎯',
-  reflection: '🪞',
-};
-
 const CLOUD_LABELS: Record<CloudType, string> = {
   memory: 'Memories',
   knowledge: 'Knowledge',
@@ -104,7 +94,7 @@ export default function Sidebar() {
             }`}
             aria-current={activeCloudType === type ? 'page' : undefined}
           >
-            <span className="text-base" aria-hidden="true">{CLOUD_ICONS[type]}</span>
+            <span className="eng-cloud-dot" data-type={type} aria-hidden="true"/>
             <span>{CLOUD_LABELS[type]}</span>
           </button>
         ))}
@@ -122,7 +112,7 @@ export default function Sidebar() {
             }`
           }
         >
-          📅 Timeline
+          Timeline
         </NavLink>
         <NavLink
           to="/graph"
@@ -134,7 +124,7 @@ export default function Sidebar() {
             }`
           }
         >
-          🔗 Graph
+          Connections
         </NavLink>
         <NavLink
           to="/import"
@@ -146,9 +136,9 @@ export default function Sidebar() {
             }`
           }
         >
-          📥 Import
+          Import
         </NavLink>
-        <NavLink to="/share" className={({isActive}) => `block px-3 py-2 text-sm transition-colors ${isActive?'text-accent-gold bg-accent-gold/10':'text-text-secondary hover:text-text-primary hover:bg-background/50'}`}>🔏 Share experiences</NavLink>
+        <NavLink to="/share" className={({isActive}) => `block px-3 py-2 text-sm transition-colors ${isActive?'text-accent-gold bg-accent-gold/10':'text-text-secondary hover:text-text-primary hover:bg-background/50'}`}>Share experiences</NavLink>
         <NavLink
           to="/settings"
           className={({ isActive }) =>
@@ -159,7 +149,7 @@ export default function Sidebar() {
             }`
           }
         >
-          ⚙️ Settings
+          Settings
         </NavLink>
       </div>
     </nav>

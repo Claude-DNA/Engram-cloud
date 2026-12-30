@@ -1,4 +1,4 @@
-import { Outlet } from 'react-router-dom';
+import { Outlet, NavLink } from 'react-router-dom';
 import Titlebar from './Titlebar';
 import Sidebar from './Sidebar';
 import Toast from './Toast';
@@ -20,6 +20,7 @@ export default function Layout() {
           <Outlet />
         </main>
       </div>
+      <nav className="eng-mobile-dock" aria-label="Mobile navigation"><NavLink to="/" end>Home</NavLink><NavLink to="/talk">Talk</NavLink><NavLink to="/timeline">Story</NavLink><NavLink to="/persona">Explore</NavLink><NavLink to="/share">Share</NavLink></nav>
       <Toast />
     </div>
   );
