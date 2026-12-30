@@ -16,7 +16,7 @@ const CLOUD_LABELS: Record<CloudType, string> = {
   reflection: 'Reflections',
 };
 
-export default function Sidebar() {
+export default function Sidebar({showVault=false}:{showVault?:boolean} = {}) {
   const sidebarOpen = useAppStore((s) => s.sidebarOpen);
   const persons = useEngramStore((s) => s.persons);
   const activePersonId = useEngramStore((s) => s.activePersonId);
@@ -139,6 +139,7 @@ export default function Sidebar() {
           Import
         </NavLink>
         <NavLink to="/share" className={({isActive}) => `block px-3 py-2 text-sm transition-colors ${isActive?'text-accent-gold bg-accent-gold/10':'text-text-secondary hover:text-text-primary hover:bg-background/50'}`}>Share experiences</NavLink>
+        {showVault&&<NavLink to="/vault" className={({isActive}) => `block px-3 py-2 text-sm transition-colors ${isActive?'text-accent-gold bg-accent-gold/10':'text-text-secondary hover:text-text-primary hover:bg-background/50'}`}>Portable vault</NavLink>}
         <NavLink
           to="/settings"
           className={({ isActive }) =>

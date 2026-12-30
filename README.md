@@ -88,3 +88,10 @@ Set `BROWSER_EXECUTABLE` to a compatible Chromium executable if needed. It tests
 
 ## Integrated technical preview
 See [Technical Preview](docs/TECHNICAL_PREVIEW.md) for the restored React interface, conversation capture, evidence-based archive reader and fictional offline browser demo. The desktop vault and live provider paths are development-only pending native security validation.
+
+## Experimental portable encrypted archive
+
+The separate offline preview includes a Vault workflow for user-controlled encrypted
+backup and recovery using Web Crypto. See [Portable Vault](docs/PORTABLE_VAULT.md)
+for operation, versioned format, evidence validation and release boundaries.
+The native desktop backend remains unvalidated; synthetic data only.

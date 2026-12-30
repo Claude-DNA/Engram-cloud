@@ -10,6 +10,7 @@ import { useAppStore } from '../store';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import Sidebar from '../components/Sidebar';
 import Home from '../pages/Home';
+import Vault from './Vault';
 import Talk from '../pages/Talk';
 import Persona from '../pages/Persona';
 import Cloud from '../pages/Cloud';
@@ -38,13 +39,13 @@ async function seed(){
   registerDemoPortrait(human.id,portrait);
   const originalItems=await engramItemRepository.list({person_id:human.id});
   const byTitle=new Map(originalItems.map(item=>[item.title,item]));
-  for(const item of originalItems)registerDemoSocial(item.uuid,originalFixtures[item.title]??{});
+  for(const item of originalItems)registerDemoSocial(item.uuid,originalFixtures[item.title]??{},item.title);
   const career=await lifePhaseRepository.create({person_id:human.id,name:'Learning a craft and building a family',start_date:'2037-01-02',end_date:'2050-12-31',description:'Work, friendships, Mira and Nora.'});
   const community=await lifePhaseRepository.create({person_id:human.id,name:'Giving something back',start_date:'2051-01-01',end_date:'2065-12-31',description:'The observatory, family and community.'});
   for(const entry of lifeFixtures){
     const item=await engramItemRepository.create({person_id:human.id,cloud_type:entry.type,title:entry.title,content:entry.content,date:entry.date,life_phase_id:entry.date<'2037-01-02'?childhood.id:entry.date<'2051-01-01'?career.id:community.id});
     byTitle.set(item.title,item);
-    registerDemoSocial(item.uuid,entry.social);
+    registerDemoSocial(item.uuid,entry.social,entry.title);
   }
   for(const [from,to,type] of demoLinks){
     const source=byTitle.get(from),target=byTitle.get(to);
@@ -64,10 +65,10 @@ function DemoLayout(){
   return <div className="flex flex-col h-screen bg-background text-text-primary">
     <header className="eng-demo-bar">
       <div className="eng-brand"><span className="eng-brand-mark" aria-hidden="true">e</span><span>Engram<span className="eng-brand-light">Cloud</span></span><span className="eng-preview-badge">Preview</span></div>
-      <div className="eng-demo-tools"><span className="eng-demo-note">Fictional data · resets on reload · not an encrypted vault</span><button onClick={()=>useAppStore.getState().toggleSidebar()} aria-label="Toggle sidebar">Menu</button><Link to="/">Home</Link><button onClick={()=>location.reload()}>Reset demo</button></div>
+      <div className="eng-demo-tools"><span className="eng-demo-note">Fictional data · memory only · encrypted backup available</span><button onClick={()=>useAppStore.getState().toggleSidebar()} aria-label="Toggle sidebar">Menu</button><Link to="/">Home</Link><Link className="eng-vault-link" to="/vault">Vault</Link><button onClick={()=>location.reload()}>Reset demo</button></div>
     </header>
     <div className="flex flex-1 overflow-hidden">
-      <Sidebar/>
+      <Sidebar showVault/>
       <main className="flex-1 overflow-auto min-w-0"><Outlet/></main>
     </div>
     <nav className="eng-mobile-dock" aria-label="Mobile navigation"><NavLink to="/" end>Home</NavLink><NavLink to="/talk">Talk</NavLink><NavLink to="/timeline">Story</NavLink><NavLink to="/persona">Explore</NavLink><NavLink to="/share">Share</NavLink></nav>
@@ -75,7 +76,7 @@ function DemoLayout(){
 }
 function TestingNotes(){
   return <div className="p-6 max-w-3xl space-y-4"><h1 className="text-2xl font-bold">About this test</h1>
-  <p>This sandbox runs the foundation's actual profile, archive and sharing interface with a temporary in-memory SQLite database. It does not use the desktop login, encryption, recovery, cloud/social connectors or external AI. No data persists after reload.</p>
+  <p>This sandbox runs the foundation's actual profile, archive and sharing interface with a temporary in-memory SQLite database. It does not use the desktop login, native encryption, cloud/social connectors or external AI. The Vault page creates an explicit encrypted downloadable backup; no data persists automatically after reload.</p>
   <p>Try both profiles, create a fictional memory, preserve a small fictional file, and export a selection in Share experiences. No publishing or account access occurs.</p>
   <p className="text-amber-300">Do not enter sensitive personal information or upload real documents. Exports are unencrypted files saved on your computer.</p><Link to="/" className="text-accent-gold">Return home</Link></div>;
 }
@@ -93,5 +94,6 @@ seed().then(()=>root.render(<React.StrictMode><MemoryRouter>
     <Route path="/import" element={<ImportView/>}/>
     <Route path="/share" element={<ShareExperience/>}/>
     <Route path="/settings" element={<TestingNotes/>}/>
+    <Route path="/vault" element={<Vault/>}/>
   </Route></Routes></ErrorBoundary>
 </MemoryRouter></React.StrictMode>)).catch(e=>root.render(<div className="p-6 text-red-400" role="alert">Demo failed to initialize: {String(e)}</div>));

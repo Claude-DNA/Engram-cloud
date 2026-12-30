@@ -5,7 +5,10 @@ export type DemoComment = {person: 'Mira'|'Nora'|'Ruth'|'Leon';text:string};
 export type DemoSocial = {photo?:DemoPhoto;people?:DemoComment['person'][];place?:string;comments?:DemoComment[]};
 const posts=new Map<string,DemoSocial>();
 const portraits=new Map<number,string>();
-export function registerDemoSocial(uuid:string, metadata:DemoSocial){posts.set(uuid,metadata);}
+const fixtureKeys=new Map<string,string>();
+export function registerDemoSocial(uuid:string, metadata:DemoSocial, fixtureKey?:string){posts.set(uuid,metadata);if(fixtureKey)fixtureKeys.set(uuid,fixtureKey);}
+export function getFixtureBindings(){return {posts:Array.from(fixtureKeys.entries()),portraits:Array.from(portraits.keys())};}
+export function clearDemoMetadata(){posts.clear();portraits.clear();fixtureKeys.clear();}
 export function getDemoSocial(uuid:string){return posts.get(uuid);}
 export function registerDemoPortrait(personId:number,src:string){portraits.set(personId,src);}
 export function getDemoPortrait(personId:number){return portraits.get(personId);}
