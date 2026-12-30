@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import ProfileSettings from '../views/settings/ProfileSettings';
 import SecuritySettings from '../views/settings/SecuritySettings';
 import ImportSettings from '../views/settings/ImportSettings';
@@ -30,6 +31,11 @@ const MACOS_SECTION: { id: Section; label: string; icon: string } = {
 
 export default function Settings() {
   const [activeSection, setActiveSection] = useState<Section>('profile');
+  const [params] = useSearchParams();
+  const linked = params.get('section');
+  useEffect(() => {
+    if (linked === 'security') setActiveSection('security');
+  }, [linked]);
   const [isMac, setIsMac] = useState(false);
 
   useEffect(() => {

@@ -1,10 +1,9 @@
-use argon2::{Algorithm, Argon2, Params, Version};
-use rand::RngCore;
+use crate::{auth, vault};
 use rusqlite::{
     types::{ToSql, ToSqlOutput, Value as SqlValue},
     Connection, Row,
 };
-use security_framework::passwords::{get_generic_password, set_generic_password};
+use security_framework::passwords::get_generic_password;
 use serde_json::{json, Value};
 use std::path::Path;
 use zeroize::{Zeroize, Zeroizing};
@@ -80,51 +79,22 @@ impl EncryptedDb {
 
     // ── Salt / key derivation ─────────────────────────────────────────────────
 
-    fn get_or_create_salt() -> Result<Vec<u8>, String> {
-        // Try keychain first, fall back to file-based salt (dev builds may lack entitlements)
-        match get_generic_password("engram-cloud", "db-encryption-salt") {
-            Ok(salt) => return Ok(salt),
-            Err(_) => {}
-        }
-
-        // Check file-based fallback
-        let salt_dir = dirs::data_dir()
-            .ok_or("No data directory")?
-            .join("cloud.engram.app");
-        let salt_path = salt_dir.join("encryption.salt");
-
-        if salt_path.exists() {
-            return std::fs::read(&salt_path)
-                .map_err(|e| format!("Failed to read salt file: {e}"));
-        }
-
-        // Generate new salt
-        let mut salt = vec![0u8; 32];
-        rand::thread_rng().fill_bytes(&mut salt);
-
-        // Try keychain, fall back to file
-        match set_generic_password("engram-cloud", "db-encryption-salt", &salt) {
-            Ok(_) => {}
+    /// The key of an archive made before keyrings. Its salt is only ever read: replacing a
+    /// salt that is temporarily unreadable would make the archive impossible to open.
+    fn legacy_key(passphrase: &str) -> Result<Zeroizing<Vec<u8>>, String> {
+        let salt = match get_generic_password("engram-cloud", "db-encryption-salt") {
+            Ok(salt) => salt,
             Err(_) => {
-                std::fs::create_dir_all(&salt_dir)
-                    .map_err(|e| format!("Failed to create salt directory: {e}"))?;
-                std::fs::write(&salt_path, &salt)
-                    .map_err(|e| format!("Failed to write salt file: {e}"))?;
-                println!("Salt stored in file (keychain unavailable in dev mode)");
+                let path = dirs::data_dir()
+                    .ok_or("No data directory")?
+                    .join("cloud.engram.app")
+                    .join("encryption.salt");
+                std::fs::read(path).map_err(|_| {
+                    "Engram could not read this archive's key from the system keychain. Nothing was changed. Allow keychain access and try again.".to_string()
+                })?
             }
-        }
-        Ok(salt)
-    }
-
-    fn derive_key(passphrase: &str, salt: &[u8]) -> Result<Zeroizing<Vec<u8>>, String> {
-        let params = Params::new(65536, 3, 4, Some(32))
-            .map_err(|e| format!("Argon2 params error: {e}"))?;
-        let argon2 = Argon2::new(Algorithm::Argon2id, Version::V0x13, params);
-        let mut key = Zeroizing::new(vec![0u8; 32]);
-        argon2
-            .hash_password_into(passphrase.as_bytes(), salt, &mut key)
-            .map_err(|e| format!("Key derivation failed: {e}"))?;
-        Ok(key)
+        };
+        vault::argon2_key(passphrase.as_bytes(), &salt)
     }
 
     fn key_hex(key: &[u8]) -> String {
@@ -143,36 +113,6 @@ impl EncryptedDb {
             }
         }
         false
-    }
-
-    /// Use sqlcipher_export to copy a plaintext DB into a new encrypted file,
-    /// then swap it into place.
-    fn migrate_to_encrypted(db_path: &Path, key: &[u8]) -> Result<(), String> {
-        let key_hex = Self::key_hex(key);
-        let new_path = db_path.with_extension("db.new");
-        let new_path_str = new_path.to_string_lossy();
-
-        let old_conn = Connection::open(db_path)
-            .map_err(|e| format!("Failed to open source database: {e}"))?;
-
-        old_conn
-            .execute_batch(&format!(
-                "ATTACH DATABASE '{new_path_str}' AS encrypted KEY \"x'{key_hex}'\"; \
-                 SELECT sqlcipher_export('encrypted'); \
-                 DETACH DATABASE encrypted;"
-            ))
-            .map_err(|e| format!("Migration to encrypted database failed: {e}"))?;
-
-        drop(old_conn);
-
-        let backup_path = db_path.with_extension("db.backup");
-        std::fs::rename(db_path, &backup_path)
-            .map_err(|e| format!("Failed to backup plaintext database: {e}"))?;
-        std::fs::rename(&new_path, db_path)
-            .map_err(|e| format!("Failed to place encrypted database: {e}"))?;
-
-        println!("Database migrated to encrypted format successfully");
-        Ok(())
     }
 
     fn open_connection(db_path: &Path, key: &[u8]) -> Result<Connection, String> {
@@ -195,21 +135,38 @@ impl EncryptedDb {
 
     // ── Public API ────────────────────────────────────────────────────────────
 
-    /// Derive key from passphrase, migrate if needed, open the encrypted DB.
-    pub fn open(&mut self, db_path: &Path, passphrase: &str) -> Result<(), String> {
-        let salt = Self::get_or_create_salt()?;
-        let key = Self::derive_key(passphrase, &salt)?;
-
-        if db_path.exists() && Self::is_unencrypted(db_path) {
+    /// Open the archive in `dir` with its passphrase.
+    pub fn open(&mut self, dir: &Path, passphrase: &str) -> Result<(), String> {
+        self.close();
+        vault::finish_restore(dir)?;
+        let db_path = dir.join(vault::DB_FILE);
+        if db_path.exists() && Self::is_unencrypted(&db_path) {
             return Err("Existing plaintext archive needs a deliberate, data-preserving migration. No changes were made.".to_string());
         }
-
-        let conn = Self::open_connection(db_path, &key)?;
-
-
+        let creating = auth::awaiting_archive(dir)?;
+        if !creating && !db_path.exists() {
+            return Err(format!(
+                "The archive file is missing from {}. Nothing was changed. Put it back, or restore from a backup.",
+                dir.display()
+            ));
+        }
+        let key = auth::unlock_key(dir, passphrase, Self::legacy_key)?;
+        self.conn = Some(Self::open_connection(&db_path, &key)?);
         self.key = key;
-        self.conn = Some(conn);
+        if creating {
+            auth::archive_created(dir)?;
+        }
         Ok(())
+    }
+
+    /// The open connection and its key, for backup and recovery key commands.
+    pub fn unlocked(&self) -> Result<(&Connection, &[u8]), String> {
+        let conn = self.conn.as_ref().ok_or("Unlock the archive first.")?;
+        Ok((conn, &self.key))
+    }
+
+    pub fn is_open(&self) -> bool {
+        self.conn.is_some()
     }
 
     /// Open using a raw key retrieved from keychain (biometric path).

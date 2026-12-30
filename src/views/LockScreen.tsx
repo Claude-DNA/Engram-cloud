@@ -1,6 +1,9 @@
 import { useState, useEffect, useRef } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import { useAuthStore } from '../stores/authStore';
+import RecoverWithKey from '../components/recovery/RecoverWithKey';
+import RestoreBackup from '../components/recovery/RestoreBackup';
+import { errorText } from '../lib/recoveryApi';
 
 export default function LockScreen() {
   const [passphrase, setPassphrase] = useState('');
@@ -10,7 +13,7 @@ export default function LockScreen() {
   const [countdown, setCountdown] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  // Recovery modal state
+  const [view, setView] = useState<'unlock' | 'recover' | 'restore'>('unlock');
   const [decrypting, setDecrypting] = useState(false);
 
   const unlock = useAuthStore((s) => s.unlock);
@@ -69,7 +72,7 @@ export default function LockScreen() {
           await unlock(passphrase);
         } catch (dbErr: unknown) {
           setDecrypting(false);
-          setError(dbErr instanceof Error ? dbErr.message : 'Failed to decrypt database');
+          setError(errorText(dbErr));
           triggerShake();
           inputRef.current?.focus();
         }
@@ -107,15 +110,20 @@ export default function LockScreen() {
       />
 
       <div
-        className={`relative w-full max-w-sm mx-4 rounded-2xl border border-indigo-500/20 bg-slate-800/90 p-8 shadow-2xl backdrop-blur-sm${shake ? ' animate-shake' : ''}`}
+        className={`relative w-full max-w-md mx-4 max-h-[95vh] overflow-y-auto rounded-2xl border border-indigo-500/20 bg-slate-800/90 p-8 shadow-2xl backdrop-blur-sm${shake ? ' animate-shake' : ''}`}
       >
         {/* Header */}
         <div className="mb-8 text-center">
           <div className="mb-3 text-5xl">🧠</div>
           <h1 className="text-2xl font-bold text-white">Engram Cloud</h1>
-          <p className="mt-1 text-sm text-slate-400">Enter your passphrase to continue</p>
+          <p className="mt-1 text-sm text-slate-400">
+            {view === 'unlock' ? 'Enter your passphrase to continue' : view === 'recover' ? 'Use your recovery key to choose a new passphrase' : 'Open an encrypted backup file'}
+          </p>
         </div>
 
+        {view === 'recover' && <RecoverWithKey onCancel={() => setView('unlock')} onRestoreInstead={() => setView('restore')} />}
+        {view === 'restore' && <RestoreBackup onCancel={() => setView('unlock')} onRestored={() => { setPassphrase(''); setError(''); setView('unlock'); }} />}
+        {view === 'unlock' && <>
         {/* Touch ID button */}
         {biometricAvailable && (
           <button
@@ -192,9 +200,11 @@ export default function LockScreen() {
           </button>
         </form>
 
-        <p className="mt-4 text-xs text-slate-400 text-center" role="note">
-          Passphrase recovery is not available in this preview. We will not erase your archive to reset access.
-        </p>
+        <div className="mt-5 flex justify-center gap-5 text-sm">
+          <button type="button" onClick={() => setView('recover')} className="text-indigo-300 hover:text-indigo-200">Forgot passphrase?</button>
+          <button type="button" onClick={() => setView('restore')} className="text-indigo-300 hover:text-indigo-200">Restore from a backup</button>
+        </div>
+        </>}
       </div>
     </div>
   );

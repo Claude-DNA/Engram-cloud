@@ -5,7 +5,9 @@ mod deeplink;
 mod keychain;
 mod oauth;
 mod spotlight;
+mod recovery;
 mod url_fetch;
+mod vault;
 mod folder_scan;
 
 use db::EncryptedDb;
@@ -13,7 +15,7 @@ use serde_json::{json, Value};
 use std::sync::{Arc, Mutex};
 use tauri::Manager;
 
-struct DbState(Arc<Mutex<EncryptedDb>>);
+pub(crate) struct DbState(pub(crate) Arc<Mutex<EncryptedDb>>);
 
 fn get_db_path(app: &tauri::AppHandle) -> Result<std::path::PathBuf, String> {
     let app_data_dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
@@ -54,18 +56,15 @@ fn db_get_path(app: tauri::AppHandle) -> Result<Value, String> {
 
 // ── Encryption lifecycle commands ─────────────────────────────────────────────
 
-/// Called after successful passphrase verification. Derives the DB key with
-/// Argon2id, migrates from plaintext if needed, then opens the encrypted DB.
-#[tauri::command]
+/// Called after successful passphrase verification. Unwraps the archive key and opens it.
+#[tauri::command(async)]
 fn unlock_database(
     state: tauri::State<'_, DbState>,
     app: tauri::AppHandle,
     passphrase: String,
 ) -> Result<Value, String> {
-    let db_path = get_db_path(&app)?;
     let mut db = state.0.lock().map_err(|e| e.to_string())?;
-    db.open(&db_path, &passphrase)
-        .map_err(|e| e)?;
+    db.open(&auth::data_dir(&app)?, &passphrase)?;
     Ok(json!({ "ok": true, "data": null, "error": null }))
 }
 
@@ -105,6 +104,12 @@ pub fn run() {
 
             // DB starts locked; opened lazily via unlock_database after auth
             app.manage(DbState(Arc::new(Mutex::new(EncryptedDb::new()))));
+            app.manage(recovery::RestoreState::default());
+            vault::clean_scratch(&app_data_dir);
+            // Before the first screen asks whether an archive exists.
+            if let Err(e) = vault::finish_restore(&app_data_dir) {
+                eprintln!("{e}");
+            }
 
             #[cfg(debug_assertions)]
             {
@@ -126,6 +131,15 @@ pub fn run() {
             auth::get_cooldown_remaining,
             auth::check_biometric_availability,
             auth::biometric_authenticate,
+            recovery::recovery_status,
+            recovery::show_recovery_key,
+            recovery::confirm_recovery_key,
+            recovery::recover_with_key,
+            recovery::create_backup,
+            recovery::choose_backup,
+            recovery::inspect_backup,
+            recovery::restore_backup,
+            recovery::cancel_restore,
             keychain::store_api_key,
             keychain::get_api_key,
             keychain::delete_api_key,

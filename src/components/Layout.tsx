@@ -2,6 +2,7 @@ import { Outlet, NavLink } from 'react-router-dom';
 import Titlebar from './Titlebar';
 import Sidebar from './Sidebar';
 import Toast from './Toast';
+import RecoveryReminder from './recovery/RecoveryReminder';
 
 export default function Layout() {
   return (
@@ -14,6 +15,7 @@ export default function Layout() {
         Skip to content
       </a>
       <Titlebar />
+      <RecoveryReminder />
       <div className="flex flex-1 overflow-hidden">
         <Sidebar />
         <main id="main-content" className="flex-1 overflow-auto" role="main" tabIndex={-1}>

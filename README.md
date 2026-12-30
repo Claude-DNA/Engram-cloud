@@ -94,4 +94,5 @@ See [Technical Preview](docs/TECHNICAL_PREVIEW.md) for the restored React interf
 The separate offline preview includes a Vault workflow for user-controlled encrypted
 backup and recovery using Web Crypto. See [Portable Vault](docs/PORTABLE_VAULT.md)
 for operation, versioned format, evidence validation and release boundaries.
-The native desktop backend remains unvalidated; synthetic data only.
+The desktop app has its own recovery and backup: see [Desktop recovery](docs/DESKTOP_RECOVERY.md).
+It has been tested on Linux with a stand-in keychain, not yet on macOS; synthetic data only.

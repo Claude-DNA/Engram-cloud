@@ -1,6 +1,9 @@
 import { useState } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import { useAuthStore } from '../stores/authStore';
+import RecoveryKeyPanel from '../components/recovery/RecoveryKeyPanel';
+import RestoreBackup from '../components/recovery/RestoreBackup';
+import { errorText, MIN_PASSPHRASE, recoveryApi } from '../lib/recoveryApi';
 
 function getStrength(pass: string): { score: number; label: string; color: string } {
   if (pass.length === 0) return { score: 0, label: '', color: '' };
@@ -25,6 +28,8 @@ export default function OnboardingPassphrase() {
   const [showConfirm, setShowConfirm] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [recoveryKey, setRecoveryKey] = useState('');
+  const [restoring, setRestoring] = useState(false);
 
   const setFirstLaunch = useAuthStore((s) => s.setFirstLaunch);
   const unlock = useAuthStore((s) => s.unlock);
@@ -36,8 +41,8 @@ export default function OnboardingPassphrase() {
     e.preventDefault();
     setError('');
 
-    if (passphrase.length < 8) {
-      setError('Passphrase must be at least 8 characters.');
+    if (passphrase.length < MIN_PASSPHRASE) {
+      setError(`Passphrase must be at least ${MIN_PASSPHRASE} characters.`);
       return;
     }
     if (passphrase !== confirm) {
@@ -48,9 +53,16 @@ export default function OnboardingPassphrase() {
     setLoading(true);
     try {
       await invoke('create_passphrase', { passphrase });
-      try { await unlock(passphrase); } finally { setFirstLaunch(false); }
+      try {
+        await unlock(passphrase);
+        setRecoveryKey(await recoveryApi.showKey(passphrase));
+      } catch (err) {
+        // The passphrase exists now, so continue on the lock screen or in Settings.
+        setFirstLaunch(false);
+        throw err;
+      }
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : String(err));
+      setError(errorText(err));
     } finally {
       setLoading(false);
     }
@@ -66,17 +78,23 @@ export default function OnboardingPassphrase() {
         }}
       />
 
-        <div className="relative w-full max-w-md mx-4 rounded-2xl border border-indigo-500/20 bg-slate-800/90 p-8 shadow-2xl backdrop-blur-sm">
+        <div className="relative w-full max-w-md mx-4 max-h-[95vh] overflow-y-auto rounded-2xl border border-indigo-500/20 bg-slate-800/90 p-8 shadow-2xl backdrop-blur-sm">
           {/* Header */}
           <div className="mb-6 text-center">
             <div className="mb-3 text-5xl">🧠</div>
             <h1 className="text-2xl font-bold text-white">Welcome to Engram Cloud</h1>
             <p className="mt-1 text-sm text-slate-400">
-              Create a passphrase to protect your archive. Keep it securely: recovery is not yet supported.
+              {recoveryKey
+                ? 'Save your recovery key. It is the only way in if you forget your passphrase.'
+                : restoring
+                  ? 'Open an encrypted backup file'
+                  : 'Create a passphrase to protect your archive. Next you will get a recovery key in case you forget it.'}
             </p>
           </div>
 
-          <form onSubmit={handleSubmit} noValidate>
+          {recoveryKey && <RecoveryKeyPanel recoveryKey={recoveryKey} onDone={() => setFirstLaunch(false)} onLater={() => setFirstLaunch(false)} />}
+          {restoring && <RestoreBackup onCancel={() => setRestoring(false)} onRestored={() => {}} />}
+          {!recoveryKey && !restoring && <form onSubmit={handleSubmit} noValidate>
             {/* Passphrase field */}
             <div className="mb-4">
               <label className="mb-1.5 block text-xs font-medium text-slate-400 uppercase tracking-wide">
@@ -87,7 +105,7 @@ export default function OnboardingPassphrase() {
                   type={showPass ? 'text' : 'password'}
                   value={passphrase}
                   onChange={(e) => setPassphrase(e.target.value)}
-                  placeholder="At least 8 characters"
+                  placeholder="At least 12 characters; five random words work well"
                   className="w-full rounded-lg border border-slate-600/50 bg-slate-700/50 px-4 py-3 pr-12 text-white placeholder-slate-500 outline-none transition-all focus:border-indigo-500/60 focus:ring-2 focus:ring-indigo-500/20"
                   autoComplete="new-password"
                 />
@@ -196,13 +214,16 @@ export default function OnboardingPassphrase() {
 
             <button
               type="submit"
-              disabled={loading || passphrase.length < 8 || passphrase !== confirm}
+              disabled={loading || passphrase.length < MIN_PASSPHRASE || passphrase !== confirm}
               className="w-full rounded-lg bg-amber-500/90 px-4 py-3 font-semibold transition-all hover:bg-amber-400 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40"
               style={{ color: '#1e1b2e' }}
             >
               {loading ? 'Creating…' : 'Create Passphrase'}
             </button>
-          </form>
+            <button type="button" onClick={() => setRestoring(true)} disabled={loading} className="mt-4 w-full text-sm text-indigo-300 hover:text-indigo-200">
+              Already have an archive? Restore from a backup
+            </button>
+          </form>}
         </div>
     </div>
   );
