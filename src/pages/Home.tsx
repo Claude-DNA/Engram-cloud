@@ -1,12 +1,13 @@
 import { useNavigate } from 'react-router-dom';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { createPerson } from '../stores/engramService';
 import { productionLoader } from '../stores/storeLoader';
 import { clearTransformations, loadTransformationsForPerson } from '../stores/transformationService';
 import { useEngramStore } from '../stores/engramStore';
 import type { CloudType, ProfileKind } from '../types/engram';
 import { VALID_CLOUD_TYPES } from '../types/engram';
-import featuredPhoto from '../assets/telescope-memory.webp';
+import { demoPeople, getDemoPortrait, getDemoSocial } from '../demo/social';
+import { DemoPhotoBlock, DemoReplies } from '../components/DemoStoryMeta';
 
 const CLOUD_INFO: Record<CloudType, { icon: string; label: string; desc: string }> = {
   memory: { icon: '🧠', label: 'Memories', desc: 'Moments that shaped you' },
@@ -60,9 +61,37 @@ export default function Home({demo=false}:{demo?:boolean}) {
     } catch(e){setError(e instanceof Error?e.message:'Unable to create profile');} finally {setCreating(false);}
   }
 
-  const featured=engramItems.find(i=>demo&&i.title==='The broken telescope'&&active?.name==='Elias Reed (fictional)');
+  const [filter,setFilter]=useState<string>('all');
+  const [query,setQuery]=useState('');
+  const [visible,setVisible]=useState(8);
+  const avatar=demo&&active?getDemoPortrait(active.id):undefined;
+  const living=Boolean(avatar);
+  useEffect(()=>{setFilter('all');setQuery('');setVisible(8);},[active?.id]);
+  const feed=useMemo(()=>{
+    const data=engramItems.filter(i=>i.person_id===active?.id&&!i.deleted_at);
+    if(!living)return data;
+    const q=query.trim().toLowerCase();
+    return data.filter(i=>{
+      const meta=getDemoSocial(i.uuid);
+      const matches=filter==='all'||(filter==='photos'&&Boolean(meta?.photo))||filter===i.cloud_type||meta?.people?.includes(filter as 'Mira'|'Nora'|'Ruth'|'Leon');
+      return matches&&(!q||[i.title,i.content,meta?.place,...(meta?.people??[])].join(' ').toLowerCase().includes(q));
+    }).sort((a,b)=>{
+      // New entries appear ahead of the fictional archive; seed records by their event date.
+      const aa=Boolean(getDemoSocial(a.uuid)),bb=Boolean(getDemoSocial(b.uuid));
+      return aa!==bb?Number(aa)-Number(bb):aa?(b.date??'').localeCompare(a.date??''):b.id-a.id;
+    });
+  },[engramItems,active?.id,living,filter,query]);
+  const highlights=useMemo(()=>{
+    if(!living)return [];
+    return ['The broken telescope','The ferry was late again','The day the flour won','We finally got the dome open'].flatMap(title=>{
+      const item=engramItems.find(i=>i.title===title&&i.person_id===active?.id&&getDemoSocial(i.uuid)?.photo);
+      return item?[item]:[];
+    });
+  },[living,engramItems,active?.id]);
+  const dateLabel=(date:string|null)=>date?new Date(date+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}):'Date not recorded';
+  function chooseFilter(value:string){setFilter(value);setVisible(8);}
   return (
-    <div className="eng-home">
+    <div className={`eng-home ${living?'eng-living-home':''}`}>
       <header className="eng-welcome">
         <div><span className="eng-kicker"><span className="eng-live-dot"/> PRIVATE COLLECTION</span>
           <h1>{active ? (active.profile_kind==='ai' ? 'A lineage in context' : 'A life in context') : 'Begin your story'}</h1>
@@ -70,28 +99,39 @@ export default function Home({demo=false}:{demo?:boolean}) {
         </div>
         <button className="eng-primary" onClick={()=>navigate('/talk')}><span aria-hidden="true">＋</span> Tell a story</button>
       </header>
-      {featured&&<section className="eng-feature" aria-label="Featured fictional memory">
-        <img src={featuredPhoto} alt="Illustration of a mother and teenage son using a telescope on a coastal deck"/>
-        <div className="eng-feature-content"><span className="eng-feature-label">FROM THE ARCHIVE · FICTIONAL ILLUSTRATION</span>
-          <h2>The night we found Saturn.</h2><p>Some moments are small when they happen, and enormous when we look back.</p>
-          <button onClick={()=>navigate(`/experience/${featured.id}`)}>Revisit this experience</button>
+      {living&&<section className="eng-archive-strip" aria-label="Fictional life highlights">
+        <div className="eng-strip-heading"><div><span className="eng-kicker">A FICTIONAL LIFE · 2034–2065</span><h2>Through the years</h2></div><span className="eng-mini-label">AI-generated imagery</span></div>
+        <div className="eng-highlight-grid">
+        {highlights.map(item=>{const photo=getDemoSocial(item.uuid)!.photo!;return <button className="eng-highlight" key={item.id} onClick={()=>navigate(`/experience/${item.id}`)}><img src={photo.src} alt={photo.alt}/><div className="eng-highlight-caption"><span>{item.date?.slice(0,4)}</span><h3>{item.title}</h3></div></button>})}
         </div>
       </section>}
       <div className="eng-home-grid">
         <section className="eng-feed">
-          <div className="eng-feed-heading"><div><span className="eng-kicker">YOUR STORY</span><h2>Recent experiences</h2></div><button className="eng-secondary" onClick={()=>navigate('/timeline')}>Timeline</button></div>
+          <div className="eng-feed-heading"><div><span className="eng-kicker">{living?'FICTIONAL SOCIAL ARCHIVE':'YOUR STORY'}</span><h2>{living?'Life feed':'Recent experiences'}</h2></div>{living&&<span className="eng-results-count" aria-live="polite">{feed.length} {feed.length===1?'experience':'experiences'}</span>}<button className="eng-secondary" onClick={()=>navigate('/timeline')}>Timeline</button></div>
+          {living&&<div className="eng-feed-controls"><input aria-label="Search the life feed" value={query} onChange={e=>{setQuery(e.target.value);setVisible(8);}} placeholder="Search memories, people, places…"/><div className="eng-filter-row" aria-label="Filter experiences">
+            {[['all','All'],['photos','Photos'],...VALID_CLOUD_TYPES.map(t=>[t,CLOUD_INFO[t].label])].map(([value,label])=><button type="button" key={value} aria-pressed={filter===value} onClick={()=>chooseFilter(value)}>{label}</button>)}
+          </div>{demoPeople.some(p=>p.name===filter)&&<button className="eng-person-filter" onClick={()=>chooseFilter('all')}>With {filter} · Clear filter ×</button>}</div>}
           {!isHydrated && <p>Loading your archive…</p>}
           {isHydrated && engramItems.length===0 && <div className="eng-story-card"><h3>Every life begins somewhere.</h3><p>Start with one moment you remember. Or import a source to preserve the original.</p><button className="eng-primary" onClick={()=>navigate('/import')}>Import a source</button></div>}
-          {engramItems.slice(0,12).map(item=><article className="eng-story-card" key={item.id}>
-            <div className="eng-story-meta"><span className="eng-type-pill" data-type={item.cloud_type}>{CLOUD_INFO[item.cloud_type].label}</span><span>{item.date||'Date not recorded'}</span><span className="eng-private"><span aria-hidden="true">◉</span> Private</span></div>
-            <h3><button onClick={()=>navigate(`/experience/${item.id}`)}>{item.title}</button></h3>
-            <p>{item.content.length>320?item.content.slice(0,320)+'…':item.content}</p>
-            <div className="eng-story-actions"><button onClick={()=>navigate(`/experience/${item.id}`)}>Open experience →</button><button onClick={()=>navigate('/share')}>Select for sharing</button></div>
-          </article>)}
+          {feed.slice(0,living?visible:12).map(item=>{
+             const meta=demo?getDemoSocial(item.uuid):undefined;
+             return <article className={`eng-story-card ${living?'eng-social-card':''}`} key={item.id}>
+               {living&&<div className="eng-post-head"><img className="eng-post-avatar" src={avatar} alt="Fictional Elias Reed portrait"/><div><b>Elias Reed</b><div className="eng-post-byline">{dateLabel(item.date)}{meta?.place&&<> · {meta.place}</>}</div></div><span className="eng-private">◉ Private example</span></div>}
+               <div className="eng-story-meta"><span className="eng-type-pill" data-type={item.cloud_type}>{CLOUD_INFO[item.cloud_type].label}</span>{!living&&<><span>{dateLabel(item.date)}</span><span className="eng-private">◉ Private</span></>}</div>
+               <h3><button onClick={()=>navigate(`/experience/${item.id}`)}>{item.title}</button></h3>
+               <p>{living?item.content:item.content.length>320?item.content.slice(0,320)+'…':item.content}</p>
+               {meta?.people?.length?<div className="eng-people-tags">{meta.people.map(name=><button key={name} onClick={()=>chooseFilter(name)}>{name}</button>)}</div>:null}
+               {meta?.photo&&<DemoPhotoBlock uuid={item.uuid}/>}
+               {meta?.comments?.length? <DemoReplies uuid={item.uuid}/>:null}
+               <div className="eng-story-actions"><button onClick={()=>navigate(`/experience/${item.id}`)}>Open experience</button><button onClick={()=>navigate('/share')}>Select for sharing</button></div>
+             </article>;
+          })}
+          {living&&feed.length===0&&<p className="eng-panel">No matching experiences. Try another search or filter.</p>}
+          {living&&feed.length>visible&&<button className="eng-secondary" onClick={()=>setVisible(v=>v+8)}>Load more experiences ({feed.length-visible} remaining)</button>}
           <button className="eng-secondary" onClick={()=>navigate('/graph')}>Explore connections</button>
         </section>
         <aside className="eng-context">
-          <section className="eng-panel eng-profile-card"><div className="eng-profile-avatar" aria-hidden="true">{active?.name.split(' ').map(n=>n[0]).slice(0,2).join('')||'+'}</div><span className="eng-kicker">LOCAL PROFILE</span><h2>{active?.name||'No profile yet'}</h2><p>{active?.profile_kind==='ai'?'AI lineage':'Human archive'} · Private by default</p>
+          <section className="eng-panel eng-profile-card"><div className="eng-profile-avatar" aria-hidden="true">{avatar?<img src={avatar} alt=""/>:active?.name.split(' ').map(n=>n[0]).slice(0,2).join('')||'+'}</div><span className="eng-kicker">LOCAL PROFILE</span><h2>{active?.name||'No profile yet'}</h2><p>{active?.profile_kind==='ai'?'AI lineage':'Human archive'} · Private by default</p>{living&&<><p className="eng-profile-bio">Coastal town · Repair technician, father, amateur astronomer.</p><div className="eng-profile-stats"><div><b>{engramItems.length}</b><span>Experiences</span></div><div><b>7</b><span>Clouds</span></div></div></>}
             <button className="eng-secondary" onClick={()=>setProfileForm(v=>!v)}>{profileForm?'Close':'Create another profile'}</button>
             {(profileForm||!active)&&<form onSubmit={createProfile} className="eng-profile-form">
               <input aria-label="Profile name" value={newName} onChange={e=>setNewName(e.target.value)} maxLength={120} placeholder="New profile name"/>
@@ -100,11 +140,11 @@ export default function Home({demo=false}:{demo?:boolean}) {
             </form>}
             {error&&<p role="alert">{error}</p>}
           </section>
-          <section className="eng-panel"><span className="eng-kicker">YOUR SEVEN CLOUDS</span>
+          <section className="eng-panel eng-cloud-panel"><span className="eng-kicker">YOUR SEVEN CLOUDS</span>
             {VALID_CLOUD_TYPES.map(type=><button key={type} className="eng-cloud-row" onClick={()=>handleCloudClick(type)}><span>{CLOUD_INFO[type].label}</span><span>{counts[type]}</span></button>)}
             {engramItems.length>=50&&<p>Counts reflect loaded entries.</p>}
           </section>
-          <section className="eng-panel"><h2>People & circles</h2><p>Choose exactly which experiences leave your private archive.</p><button onClick={()=>navigate('/share')} className="eng-secondary">Share selected experiences →</button></section>
+          <section className="eng-panel eng-people-panel"><h2>People & circles</h2>{living&&<><p>People in Elias’s fictional story</p>{demoPeople.map(person=><button className="eng-person-row" key={person.name} aria-pressed={filter===person.name} onClick={()=>chooseFilter(person.name)}><span className="eng-small-avatar" style={{background:person.color}}>{person.initials}</span><span><b>{person.name}</b><small>{person.role}</small></span><span className="eng-person-number">{engramItems.filter(i=>getDemoSocial(i.uuid)?.people?.includes(person.name)).length}</span></button>)}</>}<p>Choose exactly which experiences leave your private archive.</p><button onClick={()=>navigate('/share')} className="eng-secondary">Share selected experiences →</button></section>
         </aside>
       </div>
     </div>

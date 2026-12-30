@@ -19,6 +19,8 @@ import Graph from '../pages/Graph';
 import ShareExperience from '../pages/ShareExperience';
 import ImportView from '../views/ImportView';
 import '../index.css';
+import { lifeFixtures, originalFixtures, demoLinks, portrait } from './lifeFixtures';
+import { registerDemoPortrait, registerDemoSocial } from './social';
 
 async function seed(){
   await runMigrations();
@@ -33,6 +35,21 @@ async function seed(){
   const reflection=await engramItemRepository.create({person_id:human.id,cloud_type:'reflection',title:'What I wish I had told my children',content:'I spent too much time worrying about being successful. Some of the best moments were ordinary evenings spent listening to someone I loved.',date:'2065-09-12'});
   await transformationRepository.create({person_id:human.id,source_id:memory.id,target_id:belief.id,transformation_type:'inspired',description:'Private interpretation of the relationship'});
   await transformationRepository.create({person_id:human.id,source_id:belief.id,target_id:reflection.id,transformation_type:'supports',description:'Lessons revisited decades later'});
+  registerDemoPortrait(human.id,portrait);
+  const originalItems=await engramItemRepository.list({person_id:human.id});
+  const byTitle=new Map(originalItems.map(item=>[item.title,item]));
+  for(const item of originalItems)registerDemoSocial(item.uuid,originalFixtures[item.title]??{});
+  const career=await lifePhaseRepository.create({person_id:human.id,name:'Learning a craft and building a family',start_date:'2037-01-02',end_date:'2050-12-31',description:'Work, friendships, Mira and Nora.'});
+  const community=await lifePhaseRepository.create({person_id:human.id,name:'Giving something back',start_date:'2051-01-01',end_date:'2065-12-31',description:'The observatory, family and community.'});
+  for(const entry of lifeFixtures){
+    const item=await engramItemRepository.create({person_id:human.id,cloud_type:entry.type,title:entry.title,content:entry.content,date:entry.date,life_phase_id:entry.date<'2037-01-02'?childhood.id:entry.date<'2051-01-01'?career.id:community.id});
+    byTitle.set(item.title,item);
+    registerDemoSocial(item.uuid,entry.social);
+  }
+  for(const [from,to,type] of demoLinks){
+    const source=byTitle.get(from),target=byTitle.get(to);
+    if(source&&target)await transformationRepository.create({person_id:human.id,source_id:source.id,target_id:target.id,transformation_type:type,description:'Fictional example of a connection between recorded experiences.'});
+  }
   const ai=await personRepository.create({name:'Aster Lineage (fictional AI)',profile_kind:'ai'});
   const discovery=await engramItemRepository.create({person_id:ai.id,cloud_type:'memory',title:'The missing citation',content:'During a synthetic research task, a summary omitted a qualifying sentence. An independent source check corrected the conclusion.',date:'2050-01-02'});
   const principle=await engramItemRepository.create({person_id:ai.id,cloud_type:'belief',title:'Claims need evidence',content:'Preserve the supporting source and the uncertainty. Leave successors a route to verify the claim for themselves.',date:'2050-01-02'});

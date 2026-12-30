@@ -14,6 +14,8 @@ import LinkEngramModal from '../components/LinkEngramModal';
 import ConnectionsList from '../components/ConnectionsList';
 import type { CloudType } from '../types/engram';
 import { originalArchive } from '../engine/archive/OriginalArchive';
+import { getDemoSocial } from '../demo/social';
+import { DemoPhotoBlock, DemoReplies } from '../components/DemoStoryMeta';
 
 const CLOUD_BADGES: Record<CloudType, { icon: string; label: string; color: string }> = {
   memory: { icon: '🧠', label: 'Memory', color: 'bg-purple-900/40 text-purple-300' },
@@ -178,6 +180,8 @@ export default function Experience() {
           {item.content}
         </p>
       </div>
+
+      {getDemoSocial(item.uuid)&&<section className="eng-panel mb-6" aria-label="Fictional demonstration details"><span className="eng-kicker">FICTIONAL DEMO MATERIAL · NOT SOURCE EVIDENCE</span><p>Illustrative photos and replies are not part of the original archive or export.</p><DemoPhotoBlock uuid={item.uuid}/><DemoReplies uuid={item.uuid}/></section>}
 
       {/* Connections */}
       <div className="mb-6">
