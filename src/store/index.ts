@@ -24,8 +24,8 @@ function applyTheme(resolved: 'dark' | 'light') {
 
 export const useAppStore = create<AppState>((set, get) => ({
   sidebarOpen: true,
-  theme: 'dark',
-  resolvedTheme: 'dark',
+  theme: 'light',
+  resolvedTheme: 'light',
 
   toggleSidebar: () => set((state) => ({ sidebarOpen: !state.sidebarOpen })),
 
@@ -36,7 +36,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   initTheme: (savedTheme) => {
-    const theme = (savedTheme as Theme) ?? 'dark';
+    const theme = (savedTheme as Theme) ?? 'light';
     const resolved = resolveTheme(theme);
     applyTheme(resolved);
     set({ theme, resolvedTheme: resolved });

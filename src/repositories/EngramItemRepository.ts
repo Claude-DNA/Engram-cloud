@@ -14,6 +14,7 @@ export interface EngramItemFilters {
 function rowToEngramItem(row: Row): EngramItem {
   return {
     id: row.id as number,
+    ...(row.source_uuid ? {source_uuid: String(row.source_uuid), source_quote: String(row.source_quote), source_turn: Number(row.source_turn)} : {}),
     uuid: row.uuid as string,
     person_id: row.person_id as number,
     cloud_type: row.cloud_type as CloudType,

@@ -11,7 +11,7 @@ with sync_playwright() as p:
  page.on('pageerror',lambda e: errors.append(str(e)))
  page.on('console',lambda m: print('CONSOLE',m.type,m.text[:200]) if m.type=='error' else None)
  page.goto(page_path.as_uri())
- expect(page.get_by_text('7 engrams stored')).to_be_visible(timeout=15000)
+ expect(page.get_by_role('heading',name='A life in context')).to_be_visible(timeout=15000)
  print('PASS boots offline with fictional human profile')
  page.get_by_role('button',name='Memories',exact=False).first.click()
  expect(page.get_by_text('The broken telescope',exact=True)).to_be_visible()
@@ -53,7 +53,7 @@ with sync_playwright() as p:
  expect(page.get_by_text('fictional.txt',exact=True)).to_be_visible()
  print('PASS optional text entry available in AI profile')
  page.get_by_role('button',name='Reset demo').click()
- expect(page.get_by_text('7 engrams stored')).to_be_visible(timeout=15000)
+ expect(page.get_by_role('heading',name='A life in context')).to_be_visible(timeout=15000)
  print('PASS reload resets in-memory database')
  assert not network,network
  assert not errors,errors

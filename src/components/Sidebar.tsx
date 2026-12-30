@@ -61,7 +61,7 @@ export default function Sidebar() {
     <nav
       role="navigation"
       aria-label="Main navigation"
-      className="w-56 bg-surface border-r border-border flex flex-col h-full shrink-0"
+      className="eng-sidebar w-56 bg-surface border-r border-border flex flex-col h-full shrink-0"
     >
       {/* Person selector */}
       <div className="p-3 border-b border-border">
@@ -83,6 +83,11 @@ export default function Sidebar() {
         </select>
       </div>
 
+      <div className="eng-nav-primary">
+        <NavLink to="/" end>Home</NavLink>
+        <NavLink to="/talk">Talk to Engram</NavLink>
+        <NavLink to="/persona">Explore a personality</NavLink>
+      </div>
       {/* Cloud type filters */}
       <div className="flex-1 overflow-y-auto py-2">
         <div className="px-3 mb-2">
@@ -99,7 +104,7 @@ export default function Sidebar() {
             }`}
             aria-current={activeCloudType === type ? 'page' : undefined}
           >
-            <span className="text-base">{CLOUD_ICONS[type]}</span>
+            <span className="text-base" aria-hidden="true">{CLOUD_ICONS[type]}</span>
             <span>{CLOUD_LABELS[type]}</span>
           </button>
         ))}

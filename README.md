@@ -85,3 +85,6 @@ python scripts/test-offline-demo.py
 ```
 
 Set `BROWSER_EXECUTABLE` to a compatible Chromium executable if needed. It tests the bundled file offline, sample profiles, selected disclosure and original-file round trips. It is not a native security or social-network integration test.
+
+## Integrated technical preview
+See [Technical Preview](docs/TECHNICAL_PREVIEW.md) for the restored React interface, conversation capture, evidence-based archive reader and fictional offline browser demo. The desktop vault and live provider paths are development-only pending native security validation.

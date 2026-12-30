@@ -10,6 +10,8 @@ import { useAppStore } from '../store';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import Sidebar from '../components/Sidebar';
 import Home from '../pages/Home';
+import Talk from '../pages/Talk';
+import Persona from '../pages/Persona';
 import Cloud from '../pages/Cloud';
 import Experience from '../pages/Experience';
 import Timeline from '../pages/Timeline';
@@ -39,14 +41,14 @@ async function seed(){
   useEngramStore.getState().setActivePersonId(human.id);
   await useEngramStore.getState().hydrate(productionLoader);
   await loadTransformationsForPerson(human.id);
-  useAppStore.getState().initTheme('dark');
+  useAppStore.getState().initTheme('light');
 }
 function DemoLayout(){
   return <div className="flex flex-col h-screen bg-background text-text-primary">
     <header className="shrink-0 bg-amber-500/10 border-b border-amber-500/30 px-4 py-2 flex flex-wrap items-center justify-between gap-2">
       <div><b className="text-accent-gold text-sm">ENGRAM CLOUD · OFFLINE TEST SANDBOX</b>
         <p className="text-xs text-text-secondary">Fictional data only. In-memory database; reload resets everything. This is not an encrypted vault.</p></div>
-      <div className="flex gap-4 text-xs"><Link to="/" className="text-accent-gold">Home</Link><button onClick={()=>location.reload()} className="text-accent-gold">Reset demo</button></div>
+      <div className="flex gap-4 text-xs"><button onClick={()=>useAppStore.getState().toggleSidebar()} aria-label="Toggle sidebar">Menu</button><Link to="/" className="text-accent-gold">Home</Link><button onClick={()=>location.reload()} className="text-accent-gold">Reset demo</button></div>
     </header>
     <div className="flex flex-1 overflow-hidden">
       <Sidebar/>
@@ -65,6 +67,8 @@ root.render(<div className="p-6">Preparing fictional archives…</div>);
 seed().then(()=>root.render(<React.StrictMode><MemoryRouter>
   <ErrorBoundary><Routes><Route element={<DemoLayout/>}>
     <Route path="/" element={<Home/>}/>
+    <Route path="/talk" element={<Talk demo/>}/>
+    <Route path="/persona" element={<Persona demo/>}/>
     <Route path="/cloud/:cloudType" element={<Cloud/>}/>
     <Route path="/experience/:id" element={<Experience/>}/>
     <Route path="/timeline" element={<Timeline/>}/>

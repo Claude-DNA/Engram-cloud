@@ -6,6 +6,8 @@ import Layout from './components/Layout';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import QuickCaptureModal from './components/QuickCaptureModal';
 import Home from './pages/Home';
+import Talk from './pages/Talk';
+import Persona from './pages/Persona';
 import Cloud from './pages/Cloud';
 import Experience from './pages/Experience';
 import Timeline from './pages/Timeline';
@@ -138,6 +140,8 @@ export default function App() {
       <Routes>
         <Route element={<Layout />}>
           <Route path="/" element={<ErrorBoundary><Home /></ErrorBoundary>} />
+          <Route path="/talk" element={<ErrorBoundary><Talk /></ErrorBoundary>} />
+          <Route path="/persona" element={<ErrorBoundary><Persona /></ErrorBoundary>} />
           <Route path="/cloud/:cloudType" element={<ErrorBoundary><Cloud /></ErrorBoundary>} />
           <Route path="/experience/:id" element={<ErrorBoundary><Experience /></ErrorBoundary>} />
           <Route path="/timeline" element={<ErrorBoundary><Timeline /></ErrorBoundary>} />

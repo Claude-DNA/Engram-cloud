@@ -20,6 +20,7 @@ const CLOUD_INFO: Record<CloudType, { icon: string; label: string; desc: string 
 export default function Home() {
   const navigate = useNavigate();
   const [newName, setNewName] = useState('');
+  const [profileForm, setProfileForm] = useState(false);
   const [kind, setKind] = useState<ProfileKind>('human');
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState('');
@@ -54,54 +55,48 @@ export default function Home() {
       clearTransformations();
       await store.hydrate(productionLoader);
       if(useEngramStore.getState().activePersonId===p.id) await loadTransformationsForPerson(p.id);
-      setNewName('');
+      setNewName(''); setProfileForm(false);
     } catch(e){setError(e instanceof Error?e.message:'Unable to create profile');} finally {setCreating(false);}
   }
 
   return (
-    <div className="p-6">
-      <div className="text-center mb-8 pt-4">
-        <h1 className="text-3xl font-bold text-text-primary mb-2">
-          Engram <span className="text-accent-gold">Cloud</span>
-        </h1>
-        <p className="text-text-secondary text-sm">
-          {isHydrated
-            ? `${engramItems.length} engram${engramItems.length !== 1 ? 's' : ''} stored`
-            : 'Loading your engrams…'}
-        </p>
+    <div className="eng-home">
+      <div className="eng-welcome">
+        <div><span className="eng-kicker">YOUR PRIVATE ARCHIVE</span>
+          <h1>{active ? (active.profile_kind==='ai' ? 'A lineage in context' : 'A life in context') : 'Begin your story'}</h1>
+          <p>{active ? `Welcome to ${active.name}'s archive. Every experience has a place.` : 'Create a local profile, then preserve what matters to you.'}</p>
+        </div>
+        <button className="eng-primary" onClick={()=>navigate('/talk')}>Tell a story →</button>
       </div>
-
-      <section className="max-w-3xl mx-auto mb-6 p-4 bg-surface border border-border rounded-xl space-y-3">
-        <h2 className="text-sm font-medium">{active? `${active.name} · ${active.profile_kind==='ai'?'AI lineage':'Human archive'}`:'Create your first local profile'}</h2>
-        <p className="text-xs text-text-secondary">Every profile starts private. Human lives and AI lineages can preserve their own experiences in separate local collections. No account or public posting is required.</p>
-        <form onSubmit={createProfile} className="flex flex-wrap gap-2">
-          <input aria-label="Profile name" value={newName} onChange={e=>setNewName(e.target.value)} maxLength={120} placeholder="New profile name" className="flex-1 min-w-32 rounded p-2 border border-border bg-background text-sm"/>
-          <select aria-label="Profile type" value={kind} onChange={e=>setKind(e.target.value as ProfileKind)} className="rounded p-2 border border-border bg-background text-sm"><option value="human">Human</option><option value="ai">AI lineage</option></select>
-          <button disabled={!newName.trim()||creating} className="rounded p-2 bg-accent-gold text-black disabled:opacity-40 text-sm">{creating?'Creating…':'Create private profile'}</button>
-        </form>
-        {error&&<p role="alert" className="text-xs text-red-400">{error}</p>}
-        {active&&<button onClick={()=>navigate('/share')} className="text-sm text-accent-gold">Share selected experiences →</button>}
-      </section>
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 max-w-3xl mx-auto">
-        {VALID_CLOUD_TYPES.map((type) => {
-          const info = CLOUD_INFO[type];
-          return (
-            <button
-              key={type}
-              onClick={() => handleCloudClick(type)}
-              className="bg-surface border border-border rounded-lg p-4 text-left hover:border-accent-gold/50 transition-all hover:shadow-lg hover:shadow-accent-gold/5 group"
-            >
-              <span className="text-2xl block mb-2">{info.icon}</span>
-              <h3 className="text-text-primary text-sm font-medium group-hover:text-accent-gold transition-colors">
-                {info.label}
-              </h3>
-              <p className="text-text-secondary/60 text-xs mt-0.5">{info.desc}</p>
-              <span className="text-accent-gold text-xs font-medium mt-2 block">
-                {counts[type]}
-              </span>
-            </button>
-          );
-        })}
+      <div className="eng-home-grid">
+        <section className="eng-feed">
+          <div className="eng-feed-heading"><h2>Recent experiences</h2><button onClick={()=>navigate('/timeline')}>View timeline →</button></div>
+          {!isHydrated && <p>Loading your archive…</p>}
+          {isHydrated && engramItems.length===0 && <div className="eng-story-card"><h3>Every life begins somewhere.</h3><p>Start with one moment you remember. Or import a source to preserve the original.</p><button className="eng-primary" onClick={()=>navigate('/import')}>Import a source</button></div>}
+          {engramItems.slice(0,12).map(item=><article className="eng-story-card" key={item.id}>
+            <div className="eng-story-meta"><span>{CLOUD_INFO[item.cloud_type].label}</span><span>{item.date||'Date not recorded'}</span><span className="eng-private">Private</span></div>
+            <h3><button onClick={()=>navigate(`/experience/${item.id}`)}>{item.title}</button></h3>
+            <p>{item.content.length>320?item.content.slice(0,320)+'…':item.content}</p>
+            <div className="eng-story-actions"><button onClick={()=>navigate(`/experience/${item.id}`)}>Open experience →</button><button onClick={()=>navigate('/share')}>Select for sharing</button></div>
+          </article>)}
+          <button className="eng-secondary" onClick={()=>navigate('/graph')}>Explore connections</button>
+        </section>
+        <aside className="eng-context">
+          <section className="eng-panel"><span className="eng-kicker">LOCAL PROFILE</span><h2>{active?.name||'No profile yet'}</h2><p>{active?.profile_kind==='ai'?'AI lineage':'Human archive'} · Private by default</p>
+            <button className="eng-secondary" onClick={()=>setProfileForm(v=>!v)}>{profileForm?'Close':'Create another profile'}</button>
+            {(profileForm||!active)&&<form onSubmit={createProfile} className="eng-profile-form">
+              <input aria-label="Profile name" value={newName} onChange={e=>setNewName(e.target.value)} maxLength={120} placeholder="New profile name"/>
+              <select aria-label="Profile type" value={kind} onChange={e=>setKind(e.target.value as ProfileKind)}><option value="human">Human</option><option value="ai">AI lineage</option></select>
+              <button disabled={!newName.trim()||creating} className="eng-primary">{creating?'Creating…':'Create private profile'}</button>
+            </form>}
+            {error&&<p role="alert">{error}</p>}
+          </section>
+          <section className="eng-panel"><span className="eng-kicker">YOUR SEVEN CLOUDS</span>
+            {VALID_CLOUD_TYPES.map(type=><button key={type} className="eng-cloud-row" onClick={()=>handleCloudClick(type)}><span>{CLOUD_INFO[type].label}</span><span>{counts[type]}</span></button>)}
+            {engramItems.length>=50&&<p>Counts reflect loaded entries.</p>}
+          </section>
+          <section className="eng-panel"><h2>People & circles</h2><p>Choose exactly which experiences leave your private archive.</p><button onClick={()=>navigate('/share')} className="eng-secondary">Share selected experiences →</button></section>
+        </aside>
       </div>
     </div>
   );

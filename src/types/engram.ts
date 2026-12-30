@@ -42,6 +42,9 @@ export interface LifePhase {
 }
 
 interface EngramItemBase {
+  source_uuid?: string | null;
+  source_quote?: string | null;
+  source_turn?: number | null;
   id: number;
   uuid: string;
   person_id: number;

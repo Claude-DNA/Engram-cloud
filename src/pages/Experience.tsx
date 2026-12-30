@@ -13,6 +13,7 @@ import ConfirmDialog from '../components/ConfirmDialog';
 import LinkEngramModal from '../components/LinkEngramModal';
 import ConnectionsList from '../components/ConnectionsList';
 import type { CloudType } from '../types/engram';
+import { originalArchive } from '../engine/archive/OriginalArchive';
 
 const CLOUD_BADGES: Record<CloudType, { icon: string; label: string; color: string }> = {
   memory: { icon: '🧠', label: 'Memory', color: 'bg-purple-900/40 text-purple-300' },
@@ -32,6 +33,7 @@ export default function Experience() {
   const setError = useEngramStore((s) => s.setError);
 
   const [editModalOpen, setEditModalOpen] = useState(false);
+  const [sourceText,setSourceText]=useState<{uuid:string;profile:number;text:string}|null>(null);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [linkModalOpen, setLinkModalOpen] = useState(false);
   const [, forceUpdate] = useState(0);
@@ -136,6 +138,12 @@ export default function Experience() {
         ← Back
       </button>
 
+      {item.source_uuid&&item.source_quote&&<section className="eng-panel mb-4">
+        <h2>Conversation evidence</h2><blockquote className="eng-evidence">“{item.source_quote}”</blockquote>
+        <p>Source turn {(item.source_turn??0)+1}. The original conversation is retained in the private source archive.</p>
+        <button className="eng-secondary" onClick={async()=>{if(!item.source_uuid||activePersonId!==item.person_id)return;try{const {bytes}=await originalArchive.readOriginal(item.person_id,item.source_uuid);if(useEngramStore.getState().activePersonId===item.person_id)setSourceText({uuid:item.source_uuid,profile:item.person_id,text:new TextDecoder().decode(bytes)})}catch(e){setError(e instanceof Error?e.message:'Unable to verify source')}}}>Verify and view original conversation</button>
+        {sourceText?.uuid===item.source_uuid&&sourceText.profile===activePersonId&&<><pre className="whitespace-pre-wrap overflow-auto max-h-80 text-xs">{sourceText.text}</pre><button onClick={()=>setSourceText(null)}>Hide original</button></>}
+      </section>}
       {/* Header */}
       <div className="flex items-start justify-between mb-4">
         <div>
